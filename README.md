@@ -238,7 +238,7 @@ docs/             Guides (voir ci-dessous)
 ## Limites connues
 
 - **SMS** : onglet présent, fonction à venir de la part de Marc-Antoine.
-- ** Provisioning** : Martin s'en charge.
+- **Provisioning** : Martin s'en charge.
 - **Réveil par push** : le code natif iOS / Android n'a pas encore été testé sur un vrai téléphone (risques dans [docs/PUSH.md](docs/PUSH.md)).
 - **SIP classique sur Android** : l'app doit rester ouverte pour recevoir les appels (pas encore de réveil par push dans ce mode).
 - **Mot de passe sur mobile** : stocké dans le stockage local ; à passer au trousseau iOS / Keystore Android avant la diffusion (sur Windows et Mac, il est chiffré par le coffre du système).
