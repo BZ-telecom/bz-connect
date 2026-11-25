@@ -1,0 +1,7 @@
+// android/app/build.gradle — dans dependencies { … }
+implementation platform('com.google.firebase:firebase-bom:33.7.0')
+implementation 'com.google.firebase:firebase-messaging'
+
+// + placer google-services.json (console Firebase) dans android/app/
+// Le modèle Capacitor applique déjà le plugin 'com.google.gms.google-services'
+// quand ce fichier est présent (vérifier la fin de android/app/build.gradle).

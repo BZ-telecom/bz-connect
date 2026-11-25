@@ -1,0 +1,425 @@
+/*
+ * Disposition générale
+ *   < 600 px     téléphone : onglets en bas
+ *   600-1023 px  tablette : barre latérale d'icônes
+ *   ≥ 1024 px    ordinateur : barre latérale complète, carte d'appel en bas à droite
+ *   ≥ 1600 px    contenu plafonné et centré
+ */
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  position: relative;
+}
+main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 18px 16px;
+}
+.view {
+  display: none;
+}
+.view.active {
+  display: block;
+}
+.page-title,
+.side-brand,
+.lbl-long {
+  display: none;
+}
+.side-account[hidden] {
+  display: none !important;
+}
+
+/* Barre du haut */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--safe-top) + 12px) 18px 10px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+}
+.brand img {
+  height: 40px;
+  width: auto;
+  display: block;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 13px;
+}
+.pill .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.pill[data-state="registered"] .dot {
+  background: var(--green);
+  box-shadow: 0 0 0 3px #22c55e33;
+}
+.pill[data-state="connecting"] .dot {
+  background: var(--amber);
+  animation: blink 1s infinite;
+}
+.pill[data-state="error"] .dot {
+  background: var(--red);
+}
+.pill.dnd {
+  border-color: rgba(239, 68, 68, 0.6);
+}
+.pill .dnd-tag {
+  color: var(--red);
+  font-weight: 700;
+}
+
+/* Onglets (barre latérale sur grand écran) */
+.tabs {
+  display: flex;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  padding-bottom: var(--safe-bottom);
+}
+.tabs button[data-view] {
+  flex: 1;
+  background: none;
+  border: none;
+  color: var(--muted);
+  padding: 8px 0 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  position: relative;
+}
+.tabs button[data-view].active {
+  color: var(--accent);
+}
+.badge {
+  position: absolute;
+  top: 4px;
+  left: calc(50% + 6px);
+  background: var(--orange-deep);
+  color: #fff;
+  font-size: 10px;
+  border-radius: 999px;
+  padding: 1px 6px;
+}
+
+/* Bas de la barre latérale : statut, thème, changer de compte, déconnexion */
+.side-actions {
+  display: none;
+}
+
+@media (hover: hover) {
+  .tabs button[data-view]:hover {
+    color: var(--text);
+  }
+}
+
+@media (max-width: 360px) {
+  main {
+    padding: 0 12px 12px;
+  }
+  .topbar {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
+
+/* Téléphone à l'horizontale */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 1023px) {
+  .topbar {
+    padding-top: calc(var(--safe-top) + 6px);
+    padding-bottom: 4px;
+  }
+  .brand img {
+    height: 30px;
+  }
+  .tabs button[data-view] {
+    flex-direction: row;
+    gap: 6px;
+    padding: 6px 0;
+    font-size: 12px;
+  }
+  .tabs svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+@media (min-width: 600px) {
+  #app {
+    border-left: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+    max-width: none;
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "nav top" "nav main";
+  }
+  #app,
+  body {
+    overflow: hidden;
+  }
+  .topbar {
+    grid-area: top;
+    padding: calc(var(--safe-top) + 16px) 28px 12px;
+    gap: 16px;
+  }
+  .topbar .brand {
+    display: none;
+  }
+  .page-title {
+    display: block;
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    flex: 1;
+  }
+  main {
+    grid-area: main;
+    padding: 4px 28px 28px;
+  }
+
+  .tabs {
+    grid-area: nav;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 4px;
+    border-top: none;
+    border-right: 1px solid var(--line);
+    background: #0d0d0d;
+    padding: calc(var(--safe-top) + 14px) 8px calc(var(--safe-bottom) + 14px);
+  }
+  .side-brand {
+    display: block;
+    padding: 0 4px 18px;
+  }
+  .side-brand img {
+    width: 100%;
+    max-width: 72px;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+  }
+  .tabs button[data-view] {
+    flex: none;
+    border-radius: 8px;
+    padding: 10px 0;
+    font-size: 11px;
+  }
+  .tabs button[data-view].active {
+    background: rgba(255, 140, 0, 0.12);
+  }
+  .badge {
+    top: 6px;
+  }
+
+  #view-history.active,
+  #view-parking.active,
+  #view-settings.active {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+}
+
+@media (min-width: 1024px) {
+  #app {
+    grid-template-columns: 248px minmax(0, 1fr);
+  }
+  .tabs {
+    padding: 22px 14px;
+    gap: 2px;
+  }
+  .side-brand {
+    padding: 0 10px 26px;
+  }
+  .side-brand img {
+    max-width: 132px;
+    margin: 0;
+  }
+  .tabs button[data-view] {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 11px 14px;
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .tabs button[data-view] svg {
+    width: 20px;
+    height: 20px;
+  }
+  .lbl-short {
+    display: none;
+  }
+  .lbl-long {
+    display: inline;
+  }
+  .badge {
+    position: static;
+    margin-left: auto;
+  }
+
+  .topbar {
+    padding: 22px 36px 14px;
+  }
+  .page-title {
+    font-size: 24px;
+  }
+  main {
+    padding: 6px 36px 36px;
+  }
+
+  #view-history.active,
+  #view-parking.active {
+    max-width: 900px;
+    margin: 0;
+  }
+  #view-settings.active {
+    max-width: 980px;
+    margin: 0;
+  }
+}
+
+@media (min-width: 1600px) {
+  #app {
+    grid-template-columns: 272px minmax(0, 1fr);
+  }
+  main,
+  .topbar {
+    padding-left: max(48px, calc((100vw - 272px - 1400px) / 2));
+    padding-right: max(48px, calc((100vw - 272px - 1400px) / 2));
+  }
+}
+
+@media (min-width: 600px) {
+  .side-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 8px;
+  }
+  /* Réglages passe en bas de la barre, avec le thème et l'aide */
+  .tabs > button[data-view="settings"] {
+    display: none;
+  }
+  /* Statut, compte, thème, réglages, aide, déconnexion : en bas de la barre */
+  .side-actions {
+    margin-top: auto;
+  }
+  .side-sep {
+    height: 1px;
+    background: var(--line);
+    margin: 6px 4px;
+  }
+  .side-ico {
+    width: 20px;
+    height: 20px;
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .side-ico .status-dot {
+    width: 10px;
+    height: 10px;
+  }
+  .side-act.active {
+    color: var(--accent);
+    background: rgba(255, 140, 0, 0.12);
+  }
+  .side-act {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font-size: 10px;
+    padding: 8px 0;
+    border-radius: 8px;
+  }
+  .side-act svg {
+    width: 20px;
+    height: 20px;
+  }
+  .side-act.danger {
+    color: #f87171;
+  }
+  .side-act:hover {
+    color: var(--text);
+    background: rgba(255, 140, 0, 0.08);
+  }
+  .side-act.danger:hover {
+    color: var(--red);
+    background: rgba(239, 68, 68, 0.1);
+  }
+}
+@media (min-width: 600px) and (max-width: 1023px) {
+  .side-act span {
+    display: none;
+  }
+  .side-act .side-ico,
+  .side-act .side-ico .status-dot {
+    display: grid;
+  }
+}
+@media (min-width: 1024px) {
+  .side-act {
+    flex-direction: row;
+    gap: 12px;
+    padding: 10px 14px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .side-act svg {
+    width: 18px;
+    height: 18px;
+  }
+  .side-two {
+    text-align: left;
+  }
+  .side-id {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+  }
+  .side-id strong {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .side-id small {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 400;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+html[data-theme="light"] .tabs {
+  background: #ffffff;
+}
+html[data-theme="light"] .side-act.danger {
+  color: #c81e1e;
+}

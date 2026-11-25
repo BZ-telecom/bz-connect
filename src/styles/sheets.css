@@ -1,0 +1,355 @@
+/* Fenêtres, scanner de code QR, messages */
+.toast {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(var(--safe-bottom) + 76px);
+  z-index: 20;
+  background: #f1f5f9;
+  color: #0f1720;
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  box-shadow: 0 8px 30px #0008;
+}
+
+.scanner {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: #000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: calc(var(--safe-bottom) + 40px);
+  gap: 18px;
+}
+.scanner video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.scan-frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 240px;
+  height: 240px;
+  transform: translate(-50%, -60%);
+  border-radius: 12px;
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.55);
+  border: 3px solid var(--orange);
+}
+.scan-hint,
+.scanner button {
+  position: relative;
+}
+.scan-hint {
+  color: #fff;
+  margin: 0;
+  text-align: center;
+  padding: 0 24px;
+}
+
+.sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.sheet {
+  width: 100%;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  border-radius: 12px 12px 0 0;
+  padding: 20px 18px calc(var(--safe-bottom) + 18px);
+  animation: up 0.18s ease-out;
+}
+.sheet h3 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+.sheet-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 15px;
+  z-index: 1;
+}
+.sheet-close:hover {
+  color: var(--text);
+}
+.sheet-note {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 10px 0 0;
+}
+.summary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 0 0 18px;
+  font-size: 14px;
+}
+.summary dt {
+  color: var(--muted);
+}
+.summary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.qr-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  text-align: center;
+}
+.qr-img {
+  width: 240px;
+  height: 240px;
+  border-radius: 8px;
+  background: #fff;
+  image-rendering: pixelated;
+}
+
+/* Profil ouvert par-dessus l'app */
+.profile-sheet {
+  position: relative;
+  max-height: 92%;
+  overflow: auto;
+}
+.profile-sheet #panel-profile {
+  display: block;
+}
+.profile-sheet #panel-profile .back {
+  display: none;
+}
+.profile-sheet #panel-profile h2 {
+  margin-top: 0;
+  padding-right: 40px;
+}
+
+/* Listes dans les fenêtres : statut, comptes, renvois, audio */
+.sheet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.status-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.status-opt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+.status-opt small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.status-opt.active {
+  border-color: var(--orange);
+}
+.acc-opt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  width: 100%;
+}
+.acc-opt.active {
+  border-color: var(--orange);
+}
+.acc-opt .avatar {
+  width: 40px;
+  height: 40px;
+  font-size: 15px;
+  margin: 0;
+  box-shadow: none;
+  flex: none;
+}
+.acc-opt .acc-opt-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.acc-opt small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.acc-opt .check-mark {
+  color: var(--orange);
+  font-weight: 700;
+}
+.fwd-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.fwd-row:last-of-type {
+  border-bottom: none;
+}
+.fwd-row input[type="tel"] {
+  grid-column: 1 / -1;
+}
+.fwd-row strong {
+  font-size: 14px;
+}
+.fwd-row small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.audio-form label {
+  display: block;
+  margin: 10px 0;
+}
+.audio-form select {
+  width: 100%;
+  margin-top: 4px;
+}
+.meter {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--panel-2);
+  overflow: hidden;
+  margin: 6px 0 2px;
+}
+.meter > span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--green);
+  transition: width 0.08s;
+}
+
+/* Messagerie vocale */
+.vm-list {
+  max-height: 55vh;
+  overflow: auto;
+  margin: 6px 0 10px;
+}
+.vm-item {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+}
+.vm-item .who {
+  flex: 1;
+  min-width: 0;
+}
+.vm-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: transparent;
+}
+.vm-item.new .vm-dot {
+  background: var(--orange);
+}
+.vm-item.new strong {
+  font-weight: 700;
+}
+
+/* Diagnostic */
+.diag {
+  max-height: 55vh;
+  overflow: auto;
+  margin-bottom: 12px;
+}
+.diag-item {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.diag-blf {
+  font-size: 12px;
+  background: var(--panel-2);
+  border-radius: 7px;
+  padding: 10px;
+  white-space: pre-wrap;
+  margin: 6px 0 12px;
+}
+#open-diag {
+  padding: 0;
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+/* Tablette et ordinateur : fenêtres centrées */
+@media (min-width: 600px) {
+  .sheet-backdrop {
+    position: fixed;
+    align-items: center;
+  }
+  .sheet {
+    width: min(460px, 92vw);
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    padding-bottom: 18px;
+  }
+  .profile-sheet {
+    width: min(560px, 94vw);
+    max-height: 88vh;
+  }
+  .toast {
+    position: fixed;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    bottom: 24px;
+    max-width: 480px;
+    width: max-content;
+  }
+  .scanner {
+    position: fixed;
+  }
+  .scan-frame {
+    width: 300px;
+    height: 300px;
+  }
+}
+
+html[data-theme="light"] .toast {
+  background: #141414;
+  color: #fafafa;
+}
+html[data-theme="light"] .sheet-backdrop {
+  background: rgba(0, 0, 0, 0.35);
+}

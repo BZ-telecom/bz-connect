@@ -1,0 +1,89 @@
+/* Aucun compte : seul l'écran de connexion est affiché */
+.login-brand,
+.login-home {
+  display: none;
+}
+.login-sep {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 13px;
+  margin: 8px 0;
+}
+.login-sep::before,
+.login-sep::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+body.no-account .tabs,
+body.no-account .topbar,
+body.no-account #titlebar .tb-search,
+body.no-account #titlebar .tb-right,
+body.no-account #prefs,
+body.no-account #open-profile,
+body.no-account #choices-title,
+body.no-account #app-info,
+body.no-account #open-diag,
+body.no-account #test-env,
+body.no-account .choice {
+  display: none !important;
+}
+body.no-account #app {
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+  grid-template-areas: "main" !important;
+}
+body.no-account main {
+  grid-area: main;
+  padding-top: calc(var(--safe-top) + 24px);
+}
+body.no-account #view-settings {
+  max-width: 620px;
+  margin: 0 auto;
+}
+body.no-account .login-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  margin: 4vh 0 22px;
+}
+body.no-account .login-brand img {
+  width: 150px;
+  height: auto;
+  margin-bottom: 10px;
+}
+body.no-account .login-brand h1 {
+  margin: 0;
+  font-size: 24px;
+}
+body.no-account .login-brand p {
+  margin: 0;
+  color: var(--muted);
+}
+body.no-account #setup-choices.active {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+body.no-account .login-home {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+}
+body.no-account .login-home #login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+body.no-account .login-home #login-form .primary {
+  margin-top: 6px;
+}

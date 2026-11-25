@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#0b0b0d" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icons/favicon.ico" sizes="any" />
+    <link rel="icon" href="./icons/favicon-32.png" type="image/png" sizes="32x32" />
+    <!-- iPhone : icône intégrée à la page. Safari ne télécharge pas l'icône séparément quand le
+         certificat HTTPS n'est pas reconnu (serveur de test) et affiche alors une lettre « B ». -->
+    <link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAgMUlEQVR4Xu1dCZQcxXn+q7p7jj1GWt3oXKHDXuCBpSfhIC5zWGBkhAlIRoAPeAaD7ffiK44dXpw4CUls4ufENsYIYjAgDiEuAbYQRhzCEkhCEIIQMtLqFkLXSnvO0VWV91fNzs7RM1vdOz0zK/X39i3LqLqmu+rr///rr///i9TV1UGAAE6gwbAEKIaAHAECcgRwj0ByBAgkRwD3CCRHgEByBHCPQHIECCRHAPcIJEeAQHIEcI9AcgQIJEcA9wgkR4BAcgRwj0ByBAgkRwD3CCRHgEByBHCPQHIECCRHAPcIJEeAQHIEcI9AcgQIJEcA9wgkR4BAcgRwD9P9JccVSOZp+v4CEOlPe/97guIEIgcBICT9GwkggAvgIH8LyQPFBdmGEvkj/yCSN0K2Ub9PEBzn5FDTTAhOv80hYYPgJD29FCxDRAyIWhA2hEnBkCRgqiUjPTbEGaQYQQYp0lARNsCk2CdyS3LlOMbxSQ713nMBSQZJNbtUDIvCJ5v4lJiYNkRMjvEJDWJkVDSFRb0JEQMsKgxpnTMBKU7iDLpsaEuQgz1kdxfZ3k63HSNbj5GdHfRIDwBH8WKZyBX1Rfx4ZMlxRQ5C8O3nArpt4DZqhXENfMYINmcMnzWStzTxsfWCWtC3RBMgX/+Cl5/Ij1CpCKmHZAMBPAn7usmWNrruY7p2P337IN3TQYEDNUWdiSxh4riSJeT4KN6iNAJqgRShhmgZJj47nl06gc0ayYc3CDAkAxj+4Pz1GhZq0vF3hgEKAj9RnFF2BjYhgKLFkD8EWXWkk2w4SFfsNF7cZbx/mHBGLEtETLyGHReCZNCTw5Cz2JlEUT9pCL+8mV11MjtrDAtHpFRgwDnKkowpmqZCHrKXKgpOn2QMUiGk5jIALGyZjMPa/cYTHxrPtho7jlKgoiGEHQx2igxicigN0pUkhIpzT+I3tNhXNLOmBmkopoBxnDZKC2ZZjwc67EGlhHyREsVCiXK0kzyzzbhvk7l6L+Wc1IeE0jWDFIOSHGlpkSCWIT4/iX3jNPviCQynJwmMSU70rj915njgbdIsATAMgBCADat2GXe+Yz7baqQYaQiLQSpFBhk5lMnZnsT3f34z+8GnUnPGcbQPUqg++uREoXgooikGzozsnpElXFIzjB+v3UN/tt5avtXgALHw4DNXBxM5TApxG5IpMmcs+8fZqbmTGADwFE6JMkhLmAsOKJ9+KYSUX0BD+C8vbjd+ssb68x4jJM1VW3lNBgMGBzmIdFZ2JMhJ9eLHs5I3n2pTE3girUFyUGGZUVIgKecHDQNncM+75j+vCe3rII0RMVi8Z4OAHAZFz2bSJoum2z87Kzl+qIAEimjls6omM/SIyJSXNgJ7jpAfvhZasskMWSJsSpO5tlHr5DAptCfI6Kj4+ZzkdafYYINt44celYKvlkfJzm0OplzRPPye+d1VoY+7SSwialzF1C451LZIR5xcNIEtviBx8jDB4qhccBtMx1yoHg+KWT9qO8aog9ZD5OYV4Ze2Gw1RdLDV7AZNjZJDuQd6kuT7M1L/cVbSIGCnpMDQnHLNZjok02nj5utQhITQHPnhK6E71llRC/d0anNrphbJYRB0hJsAd52f/MpptkikPZKu5qB/c0Rn1nXauGGGQtpjG4XfbzRvXRmyASI1aYLUHDlMCp0pGBGGpXMT5zczuxsNz/Qc+TNVaVS2c9zqEWDWw6vb6MKnI4fi0BCquVVubZEDzc8kObmBL5+XOHUkt+O9qkTz7dRspsMDnTYD/jpUMVHYtJ/OfyLceozGwrVlotZQgLFamLQM4S99IX7qiOOfGQD4yHYPnDqav7Qo3jKMtydI2q6qDdQKOUwKHUnyyaF85fx4c0zYiVqSGY7QES0abUwD7AQ0N4mV1yA/OmqJHzVBDoNAVxImN/I/Xh4f3yhYssaYoTHHA2ljUmAJGD9E/HFhfPIQ3pV08u9VA9UnByWQYDA8As9elmgeIuzsodGZlQEr/mJuiXTPOvcw4DYGRfkxaZh4bkFieAQ9wtTR/VpZVJkcGFEl8CaWzU2cMoqfONqkEEq/tIzhy65M0N7lbnVRZXJQAt1Jsvj85LmTmN1zImkTJ8Gg7NNzp7LFlya7E6TKc5MVa1sFoBEaJz+YkfrSaXZtMUPTQz9gbVKo0ZAfXfClmfbf/lWqo7vKi5eq+TnUwvXCcezF+XHB5aaJGipvI+75Qp2v87XzghvAiCGCW3Rzl0RW7TQaI6Ja+7fVEV1EGqGjouK+CxK4nS0TAHTnwM+Fpb+d69mYGAstcAX3u3mJUfUiaadT7iqP6pCDAiRS5JdnJyYOE3aq1zLXf4mpAdTs+zGy/laf532iUhzz4PiJZjOdrvptU1wgUQJ2EiaNFL+8OJFIkWqtXKqgVlChxMl101MPXZrE5YmaD51ZUTaSAOhJp5boXlgn+8+OAtf8Op1m3tpoPLItwIzAdU+EHn7PikWr4FmvNDkIwQ2FppB4++r46AYh1IJeZ3yRGSrzEGD2NTDtQrAiziIhAyFwddj6Gqx/SGYQyAxXx1nRmKpyttH7OkyuMOHjdjLjvkhbnJhGpSM/Kk0Ok6DYuOeCxNfOsFmPdAVqMgObUWAEbngQZi5yp4DfWw6/WwDERoqoVMdsOJoCOnflrY0eM1TnjGNw0D1vmDf/IRyrq7TwqKjNYRBMTZszlt1wis0SmEmgO74YFmZAD4fZC5AZLAUc02G1flgSTpsPc76Kl2NiyaBhBr4NFFgcbpxpnzWRdSZyg+z9R0XJgSmoBG6fnTJMzFVUdS/6f4nTkHmPn5gLQl6ZbZCW/ptQvGT6XElEjewznbvy1saNzFDA7+FgWHD7eSm9uy8nKkcOFBsJcnkz+8wkxhIO73D/4h3lh4mT7Q5YWAPMcP6zato63nhQPlVlGLgtd8E0dvl01hknDjH3vsHtQHsHFxAyxG0zZBKSzog7vmccXyAvMKycBUv5Js/7s+gMQqaNgNvOSoVMUclo0wqRQ27Kk3nNbNZYzu0C3ak5VQCQ6vHCDAAIN8hnLZ4r4mqqMtDzaw2wc0wZT8LsSXzeNNZVQeFRIXJgSD4V3zktlal70c/4FpuqRIdrcijTJtqEKyWRVYwlG+Vihm+qStUU+faslEFFxVIZKkEOg0BPEs4+iZ8znvNUf3mtpa227jbX5FAzXzcMwvVpkzgPZWRGIcrUOaYvJODcyfzsibw7WaFlSyXIIYM2yE0tNrEwCd2jzFDoPOCaHGp66oZDw0ipVXKnq0yT54xydS77wYQGC246w+aMOCz0fIDv5CAAPQwmxvj8Zgalo7xKywyQQUEd++UguLptgktZw4KmZpn9njVjZZy8MnZVRLDhOiUJ86ezicN4T0V241yNshcYFOt0faGZxRoEY71jqGmBZjcTsrRX+z7JDZe3jXntAGNORXJkOvVvOvtheS9c3gBWgLEhFhNXTGOpJMmpOuEPXI6ye3ABhikWTrFxgtRwOA5K/yOlyPERxNuxEw9W2fhZfd/S/9d5XWJ4vlDvloSAhS22UZE1rb/kwChAG1qaxJmjOVErWEeZUQiHZpIcnYfh2F7ZXMPX2feOysecMBuiBtbK0JuGYuI9q1und8XPzjH5LwVnjuMtI0RPJtTBN/hODm6TS8YzKwK2qnajw4Ni40sNiHM4+BfXkkPZGSOnw6gpuBGe52Mt13T6KjN6O7cZhOpg7mTGbN/jPPwlBxrYFC6ZwIrupLibGFmLeN+7riUHXmij633qxZCCHHK4u4Hi5oKvzMiSuHi/HC6Zwojhe26+j+QggLGA4xr47FEMmJ4R2c9UyQXLnrfkTGjqp9z5bLkMs/cz9sqgYEYuMPyFwZlj+dgYTzD3w+AGPpKDEqwqP3MEH1qP7o38ifAwMUJgPcl9b2MID1FVibWBZBIwdBL2IHDR4uUGHK8qY1caaheL/DMY2ihmjuYp2/UmpCv4SA6cDg5njeGQJwA9+5iBowv88G448IFrs0Mtlg5/CAkZGuKBmpVnRpGBwr03A+aM5zB4JYc0OMTsURzDr0orAf2pQptUQOtqFAPKe6EDzH0wMEToT/+erlyeB/0bKMuFOl/nCHmhEoKzx3Li84LWL8lBAFIchkWhZagkeAlTTmek+tpIs2PLShk9WnilE1RwEGfw4ALYth4iFP/OhrsbyIK3C3WuKqmqsAMbWobzpigG5OqNghf4Rg6CZ51MbOBj6gVao+oJdMaldBvBsX70jteh+wiaHf26wpQ24QweWAAbnoF6M3d3x+steb5QcwRKNlM26eiYmDTEX5vUN3IAnok0dQieb5KuDK85LqXlthCYcdzWBltflpolVwbkIe2U5fDAQtjwNMQsXNC6ffWLi3fXXemMgN7XMQAjBFOahPBzE843cki9ODWGWkDFIvQz6/ptiAwmffdx2WlxmZrDjKcgZqLN4ZYZnm1nb8+rPQgoMSlMHYaHxxQfgoHCL3KoZebkmLQZvY1UsasEgzDABy9A1yE0Mx01S4YZDy6E9U+izGDuZYbGwrLMT+dyoCYP1TbJPcEvciA3KIxvcJIaLocgjcxVSrMcOQrvPY3/VKhZkC5ScD14Dax70rvMKFRwA7zzDHT66dcmFTC+UQpmN+4eV/CLHFzg2YujogVyT2dc+m0jAB2d6++VI5j3CL2nbz10DaxbVk6ZUYh+71NTaurZGTlfJ31Io+qFafgYcuwLOeSd45GLQ8Mye9HVG6Mz4sBwRbrtTdj5RnqZmoGsFw0PXwtvPC6Z4cnO8I8Hjk+n88i5bdT/NUXxjI5MKETZ4Qs5VExb1MSVY9/L434ISr15hOIW2uv/VWDRSI8bNdLhxNnwdgOab7+3zr2aNcrer7fwUNycyMuywkdyhOSRvukslTKOnQJnECXwv0/BoQ9xT6/PWyoXGPPugIb69DlvCt5uwPOFOl/nQZtkP4uAsInHJRfGxZYL/pBDLjYtiif56qYw6YxmzsJSoHjoTsIrP8WZ79tolQ7Q2Fi46O8wORZPcKxVZmg+ch7UVVJyhAxhDUaDVMVt6SbRexsmwaCOYnmFQx+mE2LTL5YUJOd+DyZOx6CBwoBTna/zTCmdzsvkPlEHb/sHfyRHMUnuecSdIU937U7Ayh9Lz1jvkk4pZCsKV/5GarXcZ9SZPM/3qdl5IXQu1DRQygffyCEPTMk/UtXbEJR4z7gUHhsew2ULOsR6vekYJsVg6kVw3i14Jj1m9WtbHn4zw/MgFOgXLg+j9A/+kEP6dG0OKS6LcalXulyDkt+VLPfz3LfznUGoXBhc9p+oXOK20/HDA45pzYbm02k2c7QzCj5MMpJyrGRRJvhDDlmhKc5IXL3JnlWsI/LGVzCMKd/yJqy7WwqMXje52tAP1cOiJfJopIItfk0pXcbpLJc26bVJEzYkmHQC+uMk9ZMcNnSlUOM73LnOiOsLG8EhTOG5H8GxPXIfv1fUKq6MmwVX/Tee/UR6lUvlZYb+s/QrM+TQqV2JrhT4mqDgCzmUERhn0JbEA2HzyaHDDFfCBndbCLQfhadukZZplh7G82dtOPMWuPAb0JHCpMjKM8PVs+ipKkWOth6CClM6DvyAL+RQaiXFyMGeggKgOszQ0SZ5c4yWqQkbn4c370oTIgNlnF7+K5hxmeRHlvzoa1PwleX6xMOzKJS+Afn+HegmNvMxe8Uvcqjo4j2dSI6+bUOdEe93XIqNnTI+nvou7H9X8iOzclHWBoHrlsK0MzEFL48fOnflrY3nZ+nv69Sm95524muMsV/kUNjekdV/fw+cHkrNZnnAqwQYAlJxeOiLkOjM0S9otAk0Tm98Hiae7npxm3dLhMr4dSoL1Rlpy9fxtr0/Sy6KdL79qL/T51fvKqZi6zHMUdM9JnjgywfOcS949wfw+Fd7faYZz5h0m9aNgK+90McPD5NHKSQ5VpVIcRRC3QzzK9FVKctqE5p+2oE/S0mVh0PKYOsRJ5OufPCNHBhoIbYeI1jKp/BLHMeuEB4mjzFoMGH9E7DyNpyt7AAw5floGAM3/QmmfFrKD2mf6lse1MT9muYz4drfw82vwMLF8KkrITYGUgJ767aRN+j4kzvDxJA12lWZ9vJlysgxMQiWV912hBDDxypQflUwRmbLPeV3r+kZO0RgpmpmpnWmfEDaWk5Mjw2Lfgtnfh0LENIsEgiG/5rsgEcWwTvPI5MES9cKKy3MqYkMmLUAFj6Mf2cQP4ZWzp434aMNcHAzdOyFeBvKFZblfqCAoY2uiFh8BPBsKxP2tpHTfxvtlmW0fFqtOJnu5QDGalE40gOb2+jYYUxkIjh9Z4byAjDUL0tvgfoRcOpVOfxQjpBQI3x5OTT9Dbzya4jKHcI8R3TefRoWnoU8ewEsfFSGF8nKOlh+jkBkCDSfiz8K8TboOog/8TZIdmK0UaoTtr8M//c4vh/KNtIZhOJtUGWbsPkwbeuG+rCP6dR+kUOtZgUn6w/Qi6aydFhn4QM7YmBjJ+khgHCk54OL4Ian4ROX5fJD7XMTmP8rGH0KLP8OJBLyxPCMdzX3tmgWM1TnSnKoZtgVT3dIDYg04c/w6TldzLoVPvEQLPuKHG+N4uslB0otVdbvpQLXsYMtTFBBjf/a/RR48aMRBs4DhcJ+VJkosOH+v4Ytz+MEZ4cMok0gI4Y+fSvc+ipWhOqwpTmZORu9F4aJnkglM9LflbfNq8wLaVioxxYcVRVnfaXZWQpOvx7OuBrri6hmGWiOQFYzldS0djd19j6XD34ZpCpS0DLFxoP0aKfcMc27aZ/teewf68QREAm470p4bxmqBtx5ydyIjCbkNoz/NHxzLZz/DTQnU1wuOnpvzjCh0+5lhnSW9JvXjlyhvdZo7ylBym875dL8HB5NZmRBia2jHWTjfmpZPooNt2X53EEAhA3Y20HXHzDA0lCN7kfKWWZk94P8oHiYxgMLYN1vcVzxtc4iKn7C0AS54k742goUIV122uRDbZJhhvqukuK+NAhNl9h2JTMKgFsDFqzbS/cdo2GNfNCBwEfJ0Wt2wIpduJDL8ZP6wYP0/BWMBvJDBi0+diuub4l0W2Vnu6hSH5zBtEvgm+tg3r9CaAiuSzMW6MCZUQjNEShopgyOFVsNkclA9g0+GqRKsximWLnLSMXBygQbex6pPOiMbzrcUi4Qogb88d+wpNjV90J4SLoQVIZTKlbIqoMLboMZ18NL/4QnnSxYkg7X7FebuILOnRdRuyaFZBe8uM0wfNYpIHODfIRKUNh8mKz7iM6ZxLljXWZvI6Up4DPNUHAxaDRh4zI4sBm++ACMnZnev81MfEaEDJ0EV92XHhckVlnla95pc8V2iZ1eIcaBRmDdTrr5AImGNDT1wFDWx3YCJcAYWbrVxJH3VWbokIzbmEuzfxPcdQ68cWd6eZKTei8d4WiXKNOk37ozLqFzkyW3+AmFpZvMCpQS9NcgVWACLEs83Wq0dxDDzF2zaI6UZ23ieCG3MTKI98Dj34IHr4C27ZINudUc0mvakln8ZYHOCPSKFiz2ZEL7MfLMB4YVFvnxuT7Ad8khpGbZdZQub8U1S9/hyjrjotPGEaUv5NLx0mDAu8vh17OlCIF02Id+KamBw6VmxKELwTNbjF1HaFTy2W/4To60R5GKezaZ6YNCB7RvkgvPQVZqeVJnQPwwPPEtuPs82P5qeiOes0pQxJG+JTmNHmcb7n3LpJU6cqUS5GACoiH48176+i5Kw7I4vQdNUXLg+qDTLNOGM/SS1Rmw/XW49zOw9Ho48F6aIrgbV7Js0ECgc5O5r5AyRVdvo3/eSevCBTkf/qAS5FAOD8bJL97B3dH8kdEZKZ023gSSsjYiFKNQNyyBO2fB0zfDgU3SHaL8H3aZJbinZ1Hut1+8YTFeocNWKmGQKjAO9SHxfKuxfjeloSzi64yUThtvzMhcxeXapM5AX/uae+A3M2HpItjxGjJZedPVXokfer6IPyMbTKDYWN9Kn//AqI+IPrvNZ1RIcijhkWTk9vXylEYFnVnXaVOurvBABQL1BogkvPUo3HM+LD4b1t8NHR+l90rUFgnKEu4xVyTvcQqfrviz3L7aSvkZTlwIf51gefRvCItntxmvbDM+M0UeLdvvSFWSGelZkYYqEMyyFBx2rIHWNTDkRzDls3DKVTD5Aqgf2ecTU1FC6Yqo/dVFRVb1V0nGiRlMgBGFlzcbz35gNlRQbPjuIc2Dmuu/X2utbsa6tTnny+rwwM17lgPXnUuKELlziOeQtcHGpfD2Uhg6HCbMgZMvhknnwIgWzNXO61l5zwqBe6kUWlfK9sXXoAX3KeRyjKXgtlVYs91xAPyDX2GCxWBSaO8hi+cmbppts+7e8FLXk1duxVSadmoXHk0nhuWEuIz5a2qGMWfASTNh9OkwfBo0joPI0FLz9N7D8MSXMT4eQ66dGjoNAuNg1MPi1ebXnwrH6oXtZ9p0ISpNDkLwOJmmiNh4fXxMo0DPh074sfZoOgurbAyEiGmWyDBBhns1SBSMDyUY195wEhaNaRgDdSPxGNtQDKwI1pK1e2DHKnj3MWypykPo3QMWjzdh/zEy4zeRo3Fi+rxBX31yoCaTwuPaU1JLrkjaCfxf15NXLgt0IKmRtDcLQS2GVTixslOzwonSPEAN5Vra2RzMKFy7JPTIO1asrtJiA8emrq7OP6VVDAaBjjh59PL4F89gdncWP3ReqVpgRqGvBo2D3tQ6hZw2vUaMw+vpLO2QGfXw6Dpj0dJIY7Ryy9ccIVsVcijlEgvB+i/1TBoqMHlA0xHuKzMqrLxKJx9YsPMImX1XtD2BNXn98LD0i8r5ObIhBIRMONhNblwRZgKtcN1dJB3R4q2NI7x1pbmoKNI5qilZF+nGJ8MHu0ioIntsjqgOOZTPNBYRq7YbP3o5ZEScCkSVa2J0+vFbIOncQ28b5dj40R9Cqz40YpV1bOShauTArAEOjVFxxzrrgbdNsw7/10lbF//QzYj3wfGqMnaVB5eqCk2NBnjwDfOO163Gahih1bc5+mZcBh5zDi8sSJx3MrN7UL8OcHz74cHAJs/Xzm2GRuhrW4xLfh9Wi6GqmBoZVFNypEM95GGxVz8Tfn8/NSNZ8qMEyvWiO6JcnXuQGXXw/l569SNhzIatNjMqtytbAlygk/pIHD6/LLyjjZjhrGixWjIF/JUZHMwI7DxELn8gfKQHwjppPv6jypJDAfPxQ7CjnX5uaWTPMWKEpfzQXNyW60X3lYglO1fM2NNGPndfZHsbrc97PaqHmiBH2jgNiw+O0M8+EtneRpz1Sxl5UIgqda6YseMwmfs/kc2HaGOkCp7QYqgVcih+xMJiSxu96JHIpgPUjGLi6kCFuUvFX4avc0OyFAOzDjZ9RC+6N7L5MI3VEjNqwubIBi5uw2JnO7lwSeSVVsOqx0/KfX5gwXvi3yfFtYkQ+GhWA7z6F+PCeyM7jpJYuIZkhkINSQ4FGwMKoS0Jlz0Wvn8D+j9U/eoceJtOR3jramA+UHwcgqvW+98wP3d/uC2ONVgqvB2vg5ojh3Kehg3k7Q3Phb//QohTzHcv5SLTmWBf7U03trPN8XG4Ad9/OnTDsjAQPFOnYmGhrlCdjTcdEBl22tFDLpzMFs9LThnJWQ/6hfJPGNFhRoUtjyJE5PJkIqMOWj8mNz0ZXvWh0ViPBTaq6+kqgdolhwIGf8TJqDrx84uT18+wwQY7NSi3+HFVYmHi+pK3zO89H/q4i9Sa+VmIWicHllWkkLQhkSKLTrN/emFywnABcRk/V3VHu55Awo00ChCF3YfID1eEHn7bDIVEzaqSbAwCcqiKOhQwPuikRvEP5yRvnmljCaeEtKgzM6SjX3y1PAo6V4YnjWDY+d3rzH95OfTRMdJYV9OqZPCRI6Ni8ISRJJkzkf34vNQlUzFAnCdkaTi/6zs4yNyCj7I+YbJuM41gm5VbjJ+8ZK3ZboTCeAxsDa5KimFwSI4MCMEQw/YETsT8aewHZ6XmNGMwt0jK1PnsUoA6gqRcbbKqJKgMfiJpsWY7vWO1tXyzwQFiMsG1Zm1PRwwyciiomr2dCWIZYt5U9s3Z9sWTGVgASVlKlDid2VUuHhT2I/NJUINgjSuskgA2rGo1fr3WfG6LkbJJQwTzTSpQTqPsGJTkSFOE4pR0xQml4pyJ/Ktn2F+YxpqGyPViClNMkCUqGcAfZmAkiiIrFqRDx0xbO1ZWuX+juXoH5ZzUR4TMIC/7rFUIg5gcGYoIAZ1JAEYmDeOfn8auamFzxrFwnUwRSKGcxwQQWZRW/fbMFZQOknuYwCZTrBUnkt2wdrexbJPx7BZj52EKVDSE8bsGLy0UBj05FFDNEzwEMpUk1BQtI8TFk9mlU9issXxEoyxlLFDaA5PHbUpnvGKJYoyzslAJKJINKhMWk3sNWWSPYleHO8iGfXTFh8afthnvHyCcEcsSEUxbHJRKpBDHCTnSTJfzxwV0p4DbqFTGxfinxvA54/nsk3jLCD42Jmiod0NJ5SCp3NXCTCTFGHTTyh9ZUZonYV8H2XKIrttH1+ymb39E9x6jwIBaos6SNUgGm8lZGscVOTJQ53hzAUkGSVvGIRpiWBQmDOFTmsS0YeLkoXx8oxhZL4ZFRb2FRfEtQ6BgkBOcYqTHhu4kHImTg91kTwdpbaPb2sjWw3TXMXKkB0AyL2SJkJH+ovytweMCxyc5MlDeMzwDQ26RJ7CWk+SKFAmWgZ7KqAVhQ1g0ndXNZAH0BCM9KXSrpFR7eeAeMUTYQOe9OpCxlrdFyoLjnBzZyCQsqrULrjXkcgN/56oDtb2HP73WTFr5yGa6+VeDH5Ur3lJ1qFVG3tyq6XeIXJAUwKrHBZecODiByOGItBg4caSBG9RisE+AGkFAjgBFEZAjQECOAO4RSI4AgeQI4B6B5AgQSI4A7hFIjgCB5AjgHoHkCBBIjgDuEUiOAIHkCOAegeQIEEiOAO4RSI4AgeQI4B6B5AgQSI4A7hFIjgCB5AjgHoHkCBBIjgDuEUiOAIHkCOAegeQIUBT/D4ZeHnySFstJAAAAAElFTkSuQmCC" />
+    <title>Bz Direct</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand"><img src="./icons/logo-bz.png" alt="BZ Télécom" /></div>
+        <h1 class="page-title" id="page-title">Téléphone</h1>
+        <button id="reg-pill" class="pill" data-state="offline" type="button">
+          <span class="dot"></span><span id="reg-text">Hors ligne</span>
+        </button>
+      </header>
+
+      <main id="main-scroll">
+        <!-- Clavier -->
+        <section id="view-keypad" class="view active">
+          <div class="dialer">
+          <div class="identity" id="my-identity"></div>
+          <div class="number-row">
+            <input id="number" inputmode="tel" autocomplete="off" placeholder="Numéro ou poste" />
+            <button id="backspace" class="icon-btn" type="button" aria-label="Effacer">
+              <svg viewBox="0 0 24 24"><path d="M22 5H8l-6 7 6 7h14zM12 9l6 6m0-6-6 6" /></svg>
+            </button>
+          </div>
+          <div class="keypad" id="keypad"></div>
+          <div class="call-row">
+          <button id="vm-btn" class="vm-btn" type="button" title="Messagerie vocale" aria-label="Messagerie vocale">
+            <svg viewBox="0 0 24 24"><circle cx="6.5" cy="12" r="3.5" /><circle cx="17.5" cy="12" r="3.5" /><path d="M6.5 15.5h11" /></svg>
+            <span id="vm-badge" class="badge vm-badge" hidden></span>
+          </button>
+          <button id="call-btn" class="round green big" type="button" aria-label="Appeler">
+            <svg viewBox="0 0 24 24"><path class="fill" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" /></svg>
+          </button>
+          <span class="call-row-spacer"></span>
+          </div>
+          <p class="desktop-hint">Astuce : tape le numéro au clavier ou colle-le (Ctrl+V), puis <kbd>Entrée</kbd> pour appeler.</p>
+          </div>
+
+          <!-- Récents à côté du clavier (grands écrans) -->
+          <aside class="recents-pane">
+            <div class="view-head">
+              <h2>Récents</h2>
+              <button class="link" type="button" data-goto="history">Tout voir</button>
+            </div>
+            <ul id="history-side" class="list"></ul>
+            <p id="history-side-empty" class="muted center">Aucun appel pour l'instant.</p>
+          </aside>
+        </section>
+
+        <!-- Contacts / annuaire -->
+        <section id="view-contacts" class="view">
+          <div class="view-head">
+            <h2>Contacts</h2>
+            <div class="view-head-actions">
+              <button id="import-contacts" class="link" type="button">Importer</button>
+              <button id="add-contact" class="link" type="button">+ Ajouter</button>
+            </div>
+          </div>
+          <div class="search">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <input id="contact-search" type="search" placeholder="Rechercher un nom ou un numéro" autocomplete="off" />
+          </div>
+          <ul id="contacts" class="list contacts"></ul>
+          <p id="contacts-empty" class="muted center">Aucun contact. Ajoute tes collègues pour voir s'ils sont en ligne (voyant vert / rouge).</p>
+        </section>
+
+        <!-- Parking : places 71-78 (voyant occupé = un appel attend ; toucher pour le reprendre) -->
+        <section id="view-parking" class="view">
+          <div class="view-head">
+            <h2>Parking</h2>
+          </div>
+          <div id="park-list" class="park-list"></div>
+          <p id="park-empty" class="muted center" hidden>Aucune place de parcage configurée (Réglages → Modifier → Avancé).</p>
+        </section>
+
+        <!-- Historique -->
+        <section id="view-history" class="view">
+          <div class="view-head">
+            <h2>Récents</h2>
+            <button id="clear-history" class="link" type="button">Effacer</button>
+          </div>
+          <div class="search">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <input id="history-search" type="search" placeholder="Rechercher un nom ou un numéro" autocomplete="off" />
+          </div>
+          <div class="history-filters" role="tablist">
+            <button class="chip active" data-filter="all" type="button">Tous</button>
+            <button class="chip" data-filter="missed" type="button">Manqués</button>
+            <button class="chip" data-filter="in" type="button">Reçus</button>
+            <button class="chip" data-filter="out" type="button">Composés</button>
+          </div>
+          <ul id="history" class="list"></ul>
+          <p id="history-empty" class="muted center">Aucun appel pour l'instant.</p>
+        </section>
+
+        <!-- Réglages -->
+        <section id="view-settings" class="view">
+          <!-- Environnement de test (npm run dev + .env.development) -->
+          <div id="test-env" class="test-env" hidden>
+            <div class="test-head">
+              <span class="test-tag">TEST</span>
+              <div>
+                <strong>Serveur Asterisk de test</strong>
+                <small id="test-server"></small>
+              </div>
+            </div>
+            <ol class="test-steps">
+              <li>
+                <span>Accepter le certificat du serveur <small>(une fois par appareil)</small></span>
+                <button id="test-cert" class="secondary" type="button">Ouvrir</button>
+              </li>
+              <li>
+                <span>Configurer une extension de test <small>(7001, 7002, 6004…)</small></span>
+                <button id="test-config" class="secondary" type="button">Configurer</button>
+              </li>
+            </ol>
+          </div>
+
+          <!-- Compte configuré -->
+          <div id="account-card" class="account-card" hidden>
+            <div class="account-head">
+              <div class="avatar small-avatar" id="acc-avatar"></div>
+              <div class="acc-id">
+                <strong id="acc-name"></strong>
+                <small id="acc-sip"></small>
+              </div>
+              <span id="acc-badge" class="badge-managed" hidden>
+                <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+                Géré
+              </span>
+            </div>
+            <p id="acc-source" class="muted small"></p>
+            <div class="acc-actions">
+              <button id="acc-profile" class="secondary" type="button">Personnaliser</button>
+              <button id="acc-edit" class="secondary" type="button">Modifier</button>
+              <button id="show-qr" class="secondary" type="button">Code QR</button>
+              <button id="refresh-prov" class="secondary" type="button" hidden>Actualiser</button>
+            </div>
+            <button id="webpush-btn" class="secondary wide" type="button" hidden>Activer les notifications d'appel sur ce navigateur</button>
+            <button id="reset-account" class="link danger only-phone" type="button">Déconnexion</button>
+          </div>
+
+          <!-- Préférences -->
+          <div id="prefs" class="prefs">
+            <div id="line-prefs" hidden>
+              <h2>Mon poste</h2>
+              <div class="pref-list">
+                <button id="pref-status" class="pref-row only-phone" type="button">
+                  <span class="pref-icon status-dot" id="pref-status-dot" data-presence="available"></span>
+                  <span class="pref-text"><strong>Statut</strong><small id="pref-status-val">Disponible</small></span>
+                  <span class="chev">›</span>
+                </button>
+                <label class="pref-row">
+                  <span class="pref-icon"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg></span>
+                  <span class="pref-text"><strong>Ne pas déranger (DND)</strong><small>Les appels vont directement à la messagerie vocale</small></span>
+                  <input id="pref-dnd" type="checkbox" class="switch" />
+                </label>
+                <button id="pref-forward" class="pref-row" type="button">
+                  <span class="pref-icon"><svg viewBox="0 0 24 24"><path d="M4 12h12M12 6l6 6-6 6" /><path d="M20 5v14" /></svg></span>
+                  <span class="pref-text"><strong>Renvoi d'appel</strong><small id="pref-forward-val">Désactivé</small></span>
+                  <span class="chev">›</span>
+                </button>
+                <label class="pref-row">
+                  <span class="pref-icon"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg></span>
+                  <span class="pref-text"><strong>Indicatif régional</strong><small>Ajouté aux numéros à 7 chiffres</small></span>
+                  <input id="pref-area" class="pref-input" inputmode="numeric" maxlength="3" placeholder="418" autocomplete="off" />
+                </label>
+                <button id="pref-accounts" class="pref-row only-phone" type="button">
+                  <span class="pref-icon"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M17 8h5M19.5 5.5v5" /></svg></span>
+                  <span class="pref-text"><strong>Comptes</strong><small id="pref-accounts-val">Changer de compte, ajouter un compte</small></span>
+                  <span class="chev">›</span>
+                </button>
+              </div>
+            </div>
+            <h2>Application</h2>
+            <div class="pref-list">
+              <button id="pref-audio" class="pref-row" type="button">
+                <span class="pref-icon"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M16.5 9a4 4 0 0 1 0 6" /></svg></span>
+                <span class="pref-text"><strong>Audio</strong><small>Micro, haut-parleur, sonnerie, annulation d'écho</small></span>
+                <span class="chev">›</span>
+              </button>
+              <div id="pref-ringalso-row" class="pref-row" hidden>
+                <span class="pref-icon"><svg viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 20a2 2 0 0 0 4 0" /></svg></span>
+                <span class="pref-text"><strong>Sonner aussi sur</strong><small>Avec un casque : la sonnerie s'entend aussi sur les haut-parleurs</small></span>
+                <select id="pref-ringalso" class="pref-select"></select>
+              </div>
+              <div class="pref-row only-phone">
+                <span class="pref-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" /><path d="M12 7.5a4.5 4.5 0 0 1 0 9z" fill="currentColor" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg></span>
+                <span class="pref-text"><strong>Thème</strong></span>
+                <div class="seg" id="pref-theme" role="radiogroup" aria-label="Thème">
+                  <button type="button" data-v="dark">Sombre</button><button type="button" data-v="light">Clair</button><button type="button" data-v="auto">Auto</button>
+                </div>
+              </div>
+              <div class="pref-row">
+                <span class="pref-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg></span>
+                <span class="pref-text"><strong>Langue</strong></span>
+                <div class="seg" id="pref-lang" role="radiogroup" aria-label="Langue">
+                  <button type="button" data-v="auto">Auto</button><button type="button" data-v="fr" data-no-i18n>Français</button><button type="button" data-v="en" data-no-i18n>English</button>
+                </div>
+              </div>
+              <label id="pref-startup-row" class="pref-row" hidden>
+                <span class="pref-icon"><svg viewBox="0 0 24 24"><path d="M12 3v9" /><path d="M6.3 6.3a8 8 0 1 0 11.4 0" /></svg></span>
+                <span class="pref-text"><strong>Lancer au démarrage de l'ordinateur</strong><small>Bz Direct s'ouvre réduit, prêt à recevoir les appels</small></span>
+                <input id="pref-startup" type="checkbox" class="switch" />
+              </label>
+              <div class="pref-row">
+                <span class="pref-icon"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l3 2" /></svg></span>
+                <span class="pref-text"><strong>Historique des appels</strong><small>Effacé automatiquement après</small></span>
+                <div class="seg" id="pref-history" role="radiogroup" aria-label="Historique des appels">
+                  <button type="button" data-v="7">7 j</button><button type="button" data-v="14">14 j</button><button type="button" data-v="30">30 j</button>
+                </div>
+              </div>
+              <div class="pref-row">
+                <span class="pref-icon"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" /></svg></span>
+                <span class="pref-text"><strong>Mises à jour</strong><small id="pref-version">Version</small></span>
+                <button id="check-update" class="secondary" type="button">Rechercher</button>
+              </div>
+              <button id="pref-links" class="pref-row" type="button">
+                <span class="pref-icon"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg></span>
+                <span class="pref-text"><strong>Clic pour appeler</strong><small id="pref-links-val">Ouvrir les liens tel: et sip: avec Bz Direct</small></span>
+                <span class="chev">›</span>
+              </button>
+            </div>
+            <h2>Assistance</h2>
+            <div class="pref-list">
+              <button id="pref-help" class="pref-row only-phone" type="button">
+                <span class="pref-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6" /><circle cx="12" cy="17" r=".6" fill="currentColor" /></svg></span>
+                <span class="pref-text"><strong>Aide</strong><small>Courriel ou téléphone du support</small></span>
+                <span class="chev">›</span>
+              </button>
+              <button id="pref-report" class="pref-row" type="button">
+                <span class="pref-icon"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path d="M14 3v6h6M8 13h8M8 17h5" /></svg></span>
+                <span class="pref-text"><strong>Envoyer un rapport au support</strong><small>Diagnostic de l'app pour l'équipe de BZ Télécom</small></span>
+                <span class="chev">›</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Choix de la méthode -->
+          <div id="setup-choices" class="panel active">
+            <div class="login-brand">
+              <img src="./icons/logo-bz.png" alt="BZ Télécom" />
+              <h1>Bienvenue dans Bz Direct</h1>
+              <p>Connecte-toi à ton poste.</p>
+            </div>
+            <!-- Écran de connexion (aucun compte) : le formulaire nom d'utilisateur / mot de passe
+                 est placé ici, suivi des deux autres méthodes -->
+            <div class="login-home" id="login-home">
+              <div class="login-sep"><span>ou</span></div>
+              <button id="home-qr" class="primary wide with-icon" type="button">
+                <svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8" /></svg>
+                Scanner un code QR
+              </button>
+              <button id="home-manual" class="outline-orange wide" type="button">Configuration manuelle (SIP)</button>
+            </div>
+            <h2 id="choices-title">Ajouter un compte</h2>
+            <button class="choice" data-panel="login" type="button">
+              <span class="choice-num">1</span>
+              <span class="choice-text">
+                <strong>Nom d'utilisateur et mot de passe</strong>
+                <small>Le plus simple : les identifiants fournis par BZ Télécom</small>
+              </span>
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+            </button>
+            <button class="choice" data-panel="qr" type="button">
+              <span class="choice-num">2</span>
+              <span class="choice-text">
+                <strong>Scanner un code QR</strong>
+                <small>Le code reçu par courriel ou affiché sur un autre appareil</small>
+              </span>
+              <svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8" /></svg>
+            </button>
+            <button class="choice" data-panel="manual" type="button">
+              <span class="choice-num">3</span>
+              <span class="choice-text">
+                <strong>Configuration manuelle (SIP)</strong>
+                <small>Serveur, extension, WebSocket… pour les techniciens</small>
+              </span>
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></svg>
+            </button>
+            <button id="open-profile" class="profile-entry" type="button">
+              <span class="avatar profile-entry-avatar" id="pe-avatar"></span>
+              <span class="choice-text">
+                <strong>Profil et sonneries</strong>
+                <small id="pe-summary">Nom, photo de profil, sonnerie</small>
+              </span>
+              <span class="chev">›</span>
+            </button>
+          </div>
+
+          <!-- Personnalisation (nom, photo, sonnerie) -->
+          <div id="panel-profile" class="panel">
+            <button class="back" type="button" data-back>‹ Retour</button>
+            <h2>Profil et sonneries</h2>
+            <div class="profile-photo">
+              <div class="avatar profile-avatar" id="pf-avatar"></div>
+              <div class="profile-photo-actions">
+                <label class="secondary file-btn">
+                  Choisir une photo
+                  <input id="pf-photo" type="file" accept="image/*" hidden />
+                </label>
+                <button id="pf-photo-remove" class="link danger" type="button">Retirer la photo</button>
+              </div>
+            </div>
+            <form id="profile-form" autocomplete="off">
+              <label>Nom affiché
+                <input id="pf-name" maxlength="40" placeholder="Ton nom" />
+              </label>
+              <p class="muted small field-help">C'est le nom que voient les personnes que tu appelles. Vide = nom du compte.</p>
+
+              <h3 class="sub">Sonnerie</h3>
+              <div id="pf-ringtones" class="ringtones" role="radiogroup" aria-label="Sonnerie"></div>
+              <label class="range">Volume de la sonnerie <span id="pf-volume-val"></span>
+                <input id="pf-volume" type="range" min="0" max="100" step="5" />
+              </label>
+              <label class="check"><input type="checkbox" id="pf-vibrate" /> Vibrer aussi (téléphones compatibles)</label>
+              <p class="muted small field-help">Sur iPhone et Android, quand l'app est fermée, c'est la sonnerie du téléphone qui joue.</p>
+              <button class="primary wide" type="submit">Enregistrer</button>
+            </form>
+          </div>
+
+          <!-- 1. Nom d'utilisateur + mot de passe -->
+          <div id="panel-login" class="panel">
+            <button class="back" type="button" data-back>‹ Retour</button>
+            <h2><span class="choice-num">1</span> Nom d'utilisateur et mot de passe</h2>
+            <form id="login-form" autocomplete="off">
+              <label>Nom d'utilisateur
+                <input name="login" required autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="1001@pbx.monentreprise.ca" />
+              </label>
+              <label>Mot de passe<input name="password" type="password" required autocomplete="current-password" /></label>
+              <p class="muted small">Format : <b>extension@serveur</b>, tel qu'indiqué dans le courriel de bienvenue.</p>
+              <button class="primary wide" type="submit">Se connecter</button>
+            </form>
+          </div>
+
+          <!-- 2. Code QR -->
+          <div id="panel-qr" class="panel">
+            <button class="back" type="button" data-back>‹ Retour</button>
+            <h2><span class="choice-num">2</span> Scanner un code QR</h2>
+            <button id="scan-qr" class="primary wide with-icon" type="button">
+              <svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8" /></svg>
+              Ouvrir la caméra
+            </button>
+            <label class="secondary wide file-btn">
+              Choisir une image du code QR
+              <input id="qr-file" type="file" accept="image/*" hidden />
+            </label>
+            <p class="muted small sep">ou colle le lien de configuration reçu :</p>
+            <form id="prov-url-form" class="inline-form">
+              <input id="prov-url" inputmode="url" autocomplete="off" placeholder="https://…" />
+              <button class="secondary" type="submit">Charger</button>
+            </form>
+          </div>
+
+          <!-- 3. Configuration manuelle -->
+          <div id="panel-manual" class="panel">
+            <button class="back" type="button" data-back>‹ Retour</button>
+            <h2><span class="choice-num">3</span> Configuration manuelle (SIP)</h2>
+            <form id="settings-form" autocomplete="off">
+              <fieldset id="account-fields">
+                <label>Nom affiché<input name="displayName" placeholder="Marie Tremblay" /></label>
+                <label>Extension<input name="username" required inputmode="numeric" placeholder="1001" /></label>
+                <label>Mot de passe (Secret)<input name="password" type="password" autocomplete="new-password" /></label>
+                <label id="transport-row" hidden>Connexion
+                  <select name="transport">
+                    <option value="udp">SIP classique (UDP), comme Acrobits</option>
+                    <option value="wss">WebRTC (WSS)</option>
+                  </select>
+                </label>
+                <label id="sip-server-row" hidden>Serveur SIP<input name="sipServer" placeholder="sip111.bztelecom.ca:5174" autocapitalize="off" /></label>
+                <label id="domain-row">Domaine du PBX<input name="domain" required placeholder="pbx.mondomaine.com" /></label>
+                <label id="wss-row">URL WebSocket (WSS)<input name="wssUrl" required placeholder="wss://pbx.mondomaine.com:8089/ws" /></label>
+                <details>
+                  <summary>Avancé</summary>
+                  <label>Utilisateur d'authentification<input name="authUser" placeholder="(= extension)" /></label>
+                  <label>Serveur STUN<input name="stunServer" placeholder="stun:stun.l.google.com:19302" /></label>
+                  <label>Numéro de la messagerie vocale<input name="voicemailNumber" placeholder="*97" inputmode="tel" /></label>
+                  <label>Boîte vocale (messagerie visuelle) <span class="muted">ext@contexte</span><input name="voicemailBox" placeholder="7001@default" autocapitalize="off" /></label>
+                  <div class="row">
+                    <label>Parcage<input name="parkNumber" placeholder="70" inputmode="tel" /></label>
+                    <label>Places<input name="parkSlots" placeholder="71-78" /></label>
+                  </div>
+                  <div class="row">
+                    <label>Interception (groupe)<input name="pickupGroup" placeholder="*8" inputmode="tel" /></label>
+                    <label>Interception (poste)<input name="pickupPrefix" placeholder="**" inputmode="tel" /></label>
+                  </div>
+                  <label>Passerelle push (réveil app fermée)<input name="pushUrl" placeholder="https://192.168.2.160:8443" autocapitalize="off" /></label>
+                  <label>Jeton push<input name="pushToken" placeholder="fourni par le script du serveur" autocapitalize="off" spellcheck="false" /></label>
+                </details>
+              </fieldset>
+              <label class="check"><input type="checkbox" name="debug" /> Journal SIP dans la console</label>
+              <button id="save-btn" class="primary wide" type="submit">Enregistrer et connecter</button>
+            </form>
+          </div>
+
+          <p class="muted small" id="app-info"></p>
+          <button id="open-diag" class="link" type="button">Diagnostic</button>
+        </section>
+      </main>
+
+      <nav class="tabs">
+        <div class="side-brand"><img src="./icons/logo-bz.png" alt="BZ Télécom" /></div>
+        <button data-view="keypad" class="active" type="button">
+          <svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="1.6" /><circle cx="12" cy="5" r="1.6" /><circle cx="18" cy="5" r="1.6" /><circle cx="6" cy="11" r="1.6" /><circle cx="12" cy="11" r="1.6" /><circle cx="18" cy="11" r="1.6" /><circle cx="6" cy="17" r="1.6" /><circle cx="12" cy="17" r="1.6" /><circle cx="18" cy="17" r="1.6" /><circle cx="12" cy="22" r="1.4" /></svg>
+          <span class="lbl-short">Clavier</span><span class="lbl-long">Téléphone</span>
+        </button>
+        <button data-view="contacts" type="button">
+          <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6" /></svg>
+          <span>Contacts</span>
+        </button>
+        <button data-view="history" type="button">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+          <span>Récents</span><span id="missed-badge" class="badge" hidden></span>
+        </button>
+        <button data-view="sms" data-soon type="button">
+          <svg viewBox="0 0 24 24"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z" /><path d="M8 9h8M8 13h5" /></svg>
+          <span>SMS</span>
+        </button>
+        <button data-view="parking" type="button">
+          <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3" /><path d="M10 17V7h3a3 3 0 0 1 0 6h-3" /></svg>
+          <span>Parking</span><span id="park-badge" class="badge" hidden></span>
+        </button>
+        <button data-view="settings" type="button">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
+          <span>Réglages</span>
+        </button>
+        <!-- Bas de la barre latérale (tablette et ordinateur) -->
+        <div class="side-actions" id="side-actions">
+          <button id="side-account" class="side-act side-two" type="button" hidden title="Changer de statut">
+            <span class="side-ico"><span class="status-dot" id="side-status-dot" data-presence="available"></span></span>
+            <span class="side-id"><strong>Statut</strong><small id="side-status">Disponible</small></span>
+          </button>
+          <button id="side-switch" class="side-act side-two" type="button" title="Changer de compte">
+            <svg viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3" /></svg>
+            <span class="side-id"><strong id="side-name" data-no-i18n></strong><small id="side-ext"></small></span>
+          </button>
+          <div class="side-sep"></div>
+          <button id="side-theme" class="side-act" type="button">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" /><path d="M12 7.5a4.5 4.5 0 0 1 0 9z" fill="currentColor" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+            <span id="side-theme-label">Thème clair</span>
+          </button>
+          <button id="side-settings" class="side-act" type="button" data-goto="settings">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
+            <span>Réglages</span>
+          </button>
+          <button id="side-help" class="side-act" type="button">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6" /><circle cx="12" cy="17" r=".6" fill="currentColor" /></svg>
+            <span>Aide</span>
+          </button>
+          <button id="side-logout" class="side-act danger" type="button">
+            <svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" /><path d="M10 17l-5-5 5-5M5 12h11" /></svg>
+            <span>Déconnexion</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- Bandeau « retour à l'appel » quand l'écran d'appel est réduit -->
+      <button id="call-bar" class="call-bar" type="button" hidden>
+        <span class="call-bar-dot"></span>
+        <span id="call-bar-text"></span>
+        <span class="call-bar-back">Revenir à l'appel ›</span>
+      </button>
+
+      <!-- Écran d'appel (entrant / sortant / en cours, double appel) -->
+      <div id="call-screen" class="call-screen" hidden>
+        <button id="btn-minimize" class="minimize" type="button" title="Réduire (composer un autre numéro)" aria-label="Réduire l'écran d'appel">
+          <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+
+        <!-- Autres appels (en attente) -->
+        <div id="other-calls" class="other-calls"></div>
+
+        <div class="call-top">
+          <div class="avatar" id="call-avatar"></div>
+          <div class="call-name" id="call-name" data-no-i18n></div>
+          <div class="call-number" id="call-number"></div>
+          <div class="call-status" id="call-status"></div>
+          <div class="rec-indicator" id="rec-indicator" hidden><span class="rec-dot"></span><span id="rec-time">REC</span></div>
+        </div>
+
+        <!-- Double appel : un 2e appel arrive pendant la communication -->
+        <div id="waiting-call" class="waiting-call" hidden>
+          <div class="waiting-text">
+            <small>Appel en attente</small>
+            <strong id="waiting-name"></strong>
+          </div>
+          <button id="waiting-decline" class="round red small" type="button" aria-label="Refuser l'appel en attente">
+            <svg viewBox="0 0 24 24"><path class="fill" d="M12 9c-1.6 0-3.15.25-4.6.72v3.1a1 1 0 0 1-.56.9 11.5 11.5 0 0 0-2.66 1.85 1 1 0 0 1-1.41 0L.29 13.1a1 1 0 0 1 0-1.41A16.9 16.9 0 0 1 12 7a16.9 16.9 0 0 1 11.71 4.69 1 1 0 0 1 0 1.41l-2.48 2.48a1 1 0 0 1-1.41 0 11.3 11.3 0 0 0-2.66-1.85 1 1 0 0 1-.56-.9v-3.1A15 15 0 0 0 12 9z" /></svg>
+          </button>
+          <button id="waiting-answer" class="round green small" type="button" aria-label="Répondre et mettre l'appel en cours en attente">
+            <svg viewBox="0 0 24 24"><path class="fill" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" /></svg>
+          </button>
+        </div>
+
+        <div id="incall-keypad" class="keypad small-keys" hidden></div>
+        <div id="dtmf-echo" class="dtmf-echo" hidden></div>
+
+        <!-- Transfert : direct ou avec annonce -->
+        <div id="transfer-panel" class="transfer-panel" hidden>
+          <input id="transfer-number" inputmode="tel" placeholder="Transférer vers… (numéro ou poste)" autocomplete="off" />
+          <div class="row">
+            <button id="transfer-blind" class="secondary" type="button">Transférer maintenant</button>
+            <button id="transfer-consult" class="primary" type="button">Parler d'abord</button>
+          </div>
+        </div>
+        <div id="transfer-complete" class="transfer-complete" hidden>
+          <p id="transfer-complete-text"></p>
+          <div class="row">
+            <button id="transfer-cancel" class="secondary" type="button">Annuler le transfert</button>
+            <button id="transfer-finish" class="primary" type="button">Transférer l'appel</button>
+          </div>
+        </div>
+
+        <div id="incall-controls" class="controls" hidden>
+          <button id="btn-mute" class="ctl" type="button">
+            <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+            <span>Muet</span>
+          </button>
+          <button id="btn-keys" class="ctl" type="button">
+            <svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="1.6" /><circle cx="12" cy="6" r="1.6" /><circle cx="18" cy="6" r="1.6" /><circle cx="6" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18" cy="12" r="1.6" /><circle cx="6" cy="18" r="1.6" /><circle cx="12" cy="18" r="1.6" /><circle cx="18" cy="18" r="1.6" /></svg>
+            <span>Clavier</span>
+          </button>
+          <button id="btn-speaker" class="ctl" type="button" hidden>
+            <svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11" /></svg>
+            <span id="btn-speaker-label">Haut-parleur</span>
+          </button>
+          <button id="btn-hold" class="ctl" type="button">
+            <svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14" /></svg>
+            <span>Attente</span>
+          </button>
+          <button id="btn-transfer" class="ctl" type="button">
+            <svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3" /></svg>
+            <span>Transfert</span>
+          </button>
+          <button id="btn-park" class="ctl" type="button">
+            <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3" /><path d="M10 17V7h3a3 3 0 0 1 0 6h-3" /></svg>
+            <span>Parquer</span>
+          </button>
+          <button id="btn-conference" class="ctl" type="button" hidden>
+            <svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3" /><circle cx="16" cy="9" r="3" /><path d="M2.5 19a5.5 5.5 0 0 1 11 0M10.5 19a5.5 5.5 0 0 1 11 0" /></svg>
+            <span>Conférence</span>
+          </button>
+          <button id="btn-add" class="ctl" type="button">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+            <span>Ajouter</span>
+          </button>
+          <button id="btn-swap" class="ctl" type="button" hidden>
+            <svg viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3" /></svg>
+            <span>Permuter</span>
+          </button>
+        </div>
+
+        <div class="call-actions">
+          <button id="btn-decline" class="round red big" type="button" aria-label="Raccrocher">
+            <svg viewBox="0 0 24 24"><path class="fill" d="M12 9c-1.6 0-3.15.25-4.6.72v3.1a1 1 0 0 1-.56.9 11.5 11.5 0 0 0-2.66 1.85 1 1 0 0 1-1.41 0L.29 13.1a1 1 0 0 1 0-1.41A16.9 16.9 0 0 1 12 7a16.9 16.9 0 0 1 11.71 4.69 1 1 0 0 1 0 1.41l-2.48 2.48a1 1 0 0 1-1.41 0 11.3 11.3 0 0 0-2.66-1.85 1 1 0 0 1-.56-.9v-3.1A15 15 0 0 0 12 9z" /></svg>
+          </button>
+          <button id="btn-answer" class="round green big" type="button" aria-label="Répondre" hidden>
+            <svg viewBox="0 0 24 24"><path class="fill" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" /></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Lecteur de code QR -->
+      <div id="qr-scanner" class="scanner" hidden>
+        <video id="qr-video" playsinline muted></video>
+        <div class="scan-frame"></div>
+        <p class="scan-hint">Place le code QR de configuration dans le cadre</p>
+        <button id="qr-cancel" class="secondary" type="button">Annuler</button>
+      </div>
+
+      <!-- Fenêtre « Profil et sonneries » (le formulaire y est déplacé au démarrage) -->
+      <div id="profile-modal" class="sheet-backdrop" hidden>
+        <div class="sheet profile-sheet" role="dialog" aria-modal="true" aria-label="Profil et sonneries">
+          <button id="profile-close" class="sheet-close" type="button" aria-label="Fermer">✕</button>
+        </div>
+      </div>
+
+      <!-- Fenêtre modale (confirmation, affichage du QR) -->
+      <div id="sheet" class="sheet-backdrop" hidden>
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+          <h3 id="sheet-title"></h3>
+          <div id="sheet-body"></div>
+          <div class="row end">
+            <button id="sheet-cancel" class="secondary" type="button">Annuler</button>
+            <button id="sheet-ok" class="primary" type="button">OK</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="toast" class="toast" hidden></div>
+      <audio id="remote-audio" autoplay playsinline></audio>
+    </div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

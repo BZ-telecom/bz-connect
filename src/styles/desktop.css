@@ -1,0 +1,209 @@
+/* App de bureau (Electron) : barre de titre intégrée */
+html.is-desktop {
+  --titlebar-h: 44px;
+}
+html.is-desktop body {
+  display: flex;
+  flex-direction: column;
+}
+html.is-desktop #app {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  width: 100%;
+}
+#titlebar {
+  flex: none;
+  height: var(--titlebar-h);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 calc(138px + 10px) 0 16px; /* boutons de fenêtre Windows : 3 × 46 px */
+  background: #111111;
+  border-bottom: 1px solid #1f1f1f;
+  -webkit-app-region: drag;
+  app-region: drag;
+  position: relative;
+  z-index: 100;
+}
+.tb-brand {
+  flex: none;
+  width: 190px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #e8e8e8;
+  transition: opacity 0.15s;
+}
+.tb-brand img {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+}
+.tb-brand b {
+  color: var(--orange);
+  font-weight: 700;
+}
+.tb-search {
+  flex: 1 1 380px;
+  max-width: 420px;
+  min-width: 120px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px;
+  background: #1c1c1c;
+  border: 1px solid #2a2a2a;
+  border-radius: 6px;
+  color: #8a8a8a;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.tb-search:focus-within {
+  border-color: #ff8c00;
+  background: #161616;
+}
+.tb-search svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2;
+  flex: none;
+}
+.tb-search input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  outline: none;
+  color: #e8e8e8;
+  font: inherit;
+  font-size: 12.5px;
+  user-select: text;
+}
+.tb-search input::placeholder {
+  color: #8a8a8a;
+}
+.tb-search input::-webkit-search-cancel-button {
+  filter: invert(0.6);
+}
+.tb-right {
+  flex: none;
+  display: flex;
+  align-items: center;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+#titlebar .pill {
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  gap: 7px;
+  border: 0;
+  background: #1c1c1c;
+  color: #cfcfcf;
+}
+#titlebar .pill .dot {
+  width: 7px;
+  height: 7px;
+  box-shadow: none;
+}
+#tb-ext {
+  margin-right: -4px;
+}
+#titlebar .pill[data-state="registered"] {
+  background: #0f2a18;
+  color: #4ade80;
+}
+#titlebar .pill[data-state="connecting"] {
+  background: #2a2208;
+  color: #fbbf24;
+}
+#titlebar .pill[data-state="error"] {
+  background: #2a1010;
+  color: #f87171;
+}
+html.desktop-darwin #titlebar {
+  padding: 0 16px 0 84px;
+} /* boutons du Mac à gauche */
+html.desktop-darwin .tb-brand {
+  width: auto;
+}
+html.desktop-darwin .tb-brand img {
+  display: none;
+}
+html.win-blur .tb-brand {
+  opacity: 0.55;
+}
+
+/* Fenêtres et superpositions sous la barre de titre */
+html.is-desktop .sheet-backdrop,
+html.is-desktop .scanner {
+  top: var(--titlebar-h);
+}
+html.is-desktop .call-screen {
+  max-height: calc(100vh - var(--titlebar-h) - 48px);
+}
+
+@media (max-width: 720px) {
+  .tb-brand span {
+    display: none;
+  }
+  .tb-brand {
+    width: auto;
+  }
+}
+
+/* Fenêtre étroite : même disposition que sur mobile, la recherche passe dans Contacts */
+@media (max-width: 539px) {
+  html.is-desktop .tb-search {
+    display: none;
+  }
+  html.is-desktop .tb-right {
+    margin-left: auto;
+  }
+}
+
+html[data-theme="light"] #titlebar {
+  background: #ffffff;
+  border-bottom-color: var(--line);
+}
+html[data-theme="light"] .tb-brand {
+  color: #1d1d1f;
+}
+html[data-theme="light"] .tb-search {
+  background: #f0f0f3;
+  border-color: #e0e0e5;
+  color: #6b6b73;
+}
+html[data-theme="light"] .tb-search:focus-within {
+  background: #fff;
+}
+html[data-theme="light"] .tb-search input {
+  color: #141414;
+}
+html[data-theme="light"] .tb-search input::placeholder {
+  color: #6b6b73;
+}
+html[data-theme="light"] #titlebar .pill {
+  background: #f0f0f3;
+  color: #3a3a40;
+}
+html[data-theme="light"] #titlebar .pill[data-state="registered"] {
+  background: #e3f7ea;
+  color: #15803d;
+}
+html[data-theme="light"] #titlebar .pill[data-state="connecting"] {
+  background: #fdf4d8;
+  color: #a16207;
+}
+html[data-theme="light"] #titlebar .pill[data-state="error"] {
+  background: #fde8e8;
+  color: #b91c1c;
+}

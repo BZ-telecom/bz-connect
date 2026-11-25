@@ -1,0 +1,28 @@
+node_modules/
+dist/
+ios/App/App/public/
+android/app/src/main/assets/public/
+.DS_Store
+certs/
+release/
+release-test/
+
+# Secrets : jamais sur GitHub
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+.env
+.env.*
+*.env
+!*.env.example
+
+# Fichiers de travail
+Claude outputs/
+*.log
+scripts/test-tel-picker.txt
+.idea/
+.vscode/
+Thumbs.db

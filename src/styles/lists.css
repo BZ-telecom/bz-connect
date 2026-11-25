@@ -1,0 +1,306 @@
+/* Listes : historique, récents, contacts */
+.view-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.view-head-actions {
+  display: flex;
+  gap: 16px;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.item {
+  display: grid;
+  grid-template-columns: 24px 1fr auto auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+/* Historique : nombre de boutons variable (écouter, ajouter, rappeler) */
+.item:not(.contact) {
+  grid-template-columns: 24px minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
+}
+.item .dir {
+  color: var(--muted);
+  font-size: 18px;
+  text-align: center;
+}
+.item.missed .dir,
+.item.missed strong {
+  color: var(--red);
+}
+.item .who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.item .who strong {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.item .who small,
+.item .when {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 10px;
+  padding: 0 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.search svg {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+  flex: none;
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-size: 15px;
+  padding: 10px 0;
+}
+.search:focus-within {
+  border-color: var(--orange);
+}
+.history-filters {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.chip {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.chip.active {
+  background: var(--brand-gradient);
+  border-color: transparent;
+  color: #fff;
+}
+
+/* Lecture d'un enregistrement */
+.rec-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.rec-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.rec-btn.danger {
+  color: #f87171;
+}
+.rec-player {
+  width: 100%;
+  margin: 6px 0 10px;
+}
+
+/* Contacts et voyants BLF */
+.contacts .item {
+  grid-template-columns: 44px 1fr auto;
+}
+.contact-avatar {
+  width: 40px;
+  height: 40px;
+  font-size: 15px;
+  margin: 0;
+  box-shadow: none;
+  position: relative;
+}
+.contact-avatar[data-blf]::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--bg);
+  background: var(--muted);
+}
+.contact-avatar[data-blf="idle"]::after {
+  background: var(--green);
+}
+.contact-avatar[data-blf="ringing"]::after {
+  background: var(--amber);
+  animation: blink 1s infinite;
+}
+.contact-avatar[data-blf="busy"]::after {
+  background: var(--red);
+}
+.contact-avatar[data-blf="offline"]::after {
+  background: #6b6b6b;
+}
+.contact-avatar[data-blf="away"]::after {
+  background: var(--amber);
+}
+.contact-avatar[data-blf="dnd"]::after {
+  background: var(--red);
+  box-shadow:
+    inset 0 0 0 3px var(--red),
+    inset 0 0 0 5px #fff;
+}
+.tag {
+  font-size: 11px;
+  color: var(--orange);
+}
+.add-contact {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  padding: 0;
+}
+.add-contact:hover {
+  color: var(--orange);
+  border-color: var(--orange);
+}
+.contact-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.contact-form input:not([type="checkbox"]) {
+  padding: 11px 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--text);
+  font-size: 16px;
+  outline: none;
+}
+.contact-form .link.danger {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+/* Interception : bouton orange sur un collègue dont le téléphone sonne */
+.round.pickup {
+  background: var(--brand-gradient);
+}
+
+/* Parcage */
+.park-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 14px 2px 8px;
+}
+.park-head strong {
+  font-size: 14px;
+}
+.park-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.park-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+}
+.park-slot strong {
+  font-size: 16px;
+  color: var(--text);
+}
+.park-slot[data-blf="busy"],
+.park-slot[data-blf="ringing"] {
+  border-color: var(--red);
+  background: rgba(239, 68, 68, 0.1);
+  color: #f87171;
+  cursor: pointer;
+}
+.park-slot[data-blf="busy"] strong {
+  color: #f87171;
+}
+
+@media (hover: hover) {
+  .item:hover {
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .chip:hover {
+    color: var(--text);
+  }
+}
+
+@media (min-width: 1024px) {
+  .item {
+    padding: 11px 8px;
+    border-radius: 7px;
+    border-bottom-color: transparent;
+  }
+  .list .item + .item {
+    border-top: 1px solid var(--line);
+  }
+}
+
+html[data-theme="light"] .item:hover {
+  background: rgba(0, 0, 0, 0.03);
+}
+html[data-theme="light"] .contact-avatar[data-blf]::after {
+  border-color: var(--bg);
+}
+html[data-theme="light"] .park-slot[data-blf="busy"],
+html[data-theme="light"] .park-slot[data-blf="busy"] strong {
+  color: #c81e1e;
+}
+
+/* Onglet Parking : places plus grandes */
+#view-parking .park-list {
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 12px;
+}
+#view-parking .park-slot {
+  padding: 16px 6px;
+  border-radius: 10px;
+  font-size: 13px;
+  gap: 4px;
+}
+#view-parking .park-slot strong {
+  font-size: 22px;
+}

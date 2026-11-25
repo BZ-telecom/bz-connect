@@ -1,0 +1,20 @@
+[Unit]
+Description=BZ Télécom - passerelle de notifications push pour les appels entrants
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=asterisk
+EnvironmentFile=/etc/bz-push-gateway.env
+WorkingDirectory=/opt/bz-push-gateway
+ExecStart=/usr/bin/node src/server.js
+Restart=always
+RestartSec=2
+StateDirectory=bz-push-gateway
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/bz-push-gateway
+
+[Install]
+WantedBy=multi-user.target

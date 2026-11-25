@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Versions de DÉVELOPPEMENT uniquement (debug-overrides) : l'app fait confiance au certificat
+  auto-signé du serveur Asterisk de test (res/raw/bz_test.pem), sans rien installer sur le téléphone.
+  Les versions publiées sur le Play Store ignorent ce bloc et exigent un vrai certificat.
+-->
+<network-security-config>
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="@raw/bz_test" />
+            <certificates src="user" />
+            <certificates src="system" />
+        </trust-anchors>
+    </debug-overrides>
+</network-security-config>

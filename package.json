@@ -1,0 +1,100 @@
+{
+  "name": "pbx-softphone",
+  "version": "1.3.0",
+  "private": true,
+  "description": "Softphone Bz Direct (BZ Telecom) pour FreePBX - PWA, Capacitor iOS/Android, Electron",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "cap:add": "cap add ios && cap add android",
+    "cap:sync": "npm run build && cap sync",
+    "ios": "npm run cap:sync && cap open ios",
+    "android": "npm run cap:sync && cap open android",
+    "desktop": "npm run build && electron .",
+    "desktop:win": "npm run build && electron-builder --win",
+    "desktop:mac": "npm run build && electron-builder --mac",
+    "desktop:win:test": "npm run build && electron-builder --win -c.extraResources=electron/trusted-hosts.json",
+    "desktop:mac:test": "npm run build && electron-builder --mac -c.extraResources=electron/trusted-hosts.json"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/app": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/ios": "^7.0.0",
+    "electron-updater": "^6.3.9",
+    "jsqr": "^1.4.0",
+    "qrcode": "^1.5.4",
+    "sip.js": "^0.21.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0",
+    "@types/qrcode": "^1.5.5",
+    "electron": "^45.4.1",
+    "electron-builder": "^25.1.0",
+    "typescript": "^5.6.0",
+    "vite": "^6.0.0"
+  },
+  "main": "electron/main.cjs",
+  "build": {
+    "appId": "ca.bztelecom.phone",
+    "productName": "Bz Direct",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "!electron/trusted-hosts.json",
+      "!electron/g729*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "public/icons/icon-512.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Bz Direct",
+      "uninstallDisplayName": "Bz Direct"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "public/icons/icon-1024.png",
+      "category": "public.app-category.business",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Le micro sert pendant vos appels.",
+        "NSCameraUsageDescription": "La camera sert a scanner le code QR de configuration."
+      }
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "public/icons/icon-512.png",
+      "category": "Network"
+    },
+    "buildNumber": "1",
+    "artifactName": "Bz-Direct-Setup-${version}.${ext}",
+    "copyright": "BZ Telecom",
+    "protocols": [
+      {
+        "name": "Bz Direct",
+        "schemes": [
+          "tel",
+          "sip",
+          "callto",
+          "bzdirect"
+        ]
+      }
+    ],
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://bztelecom.ca/bzdirect/mises-a-jour/"
+      }
+    ]
+  }
+}
