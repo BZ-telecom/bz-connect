@@ -1,4 +1,4 @@
-# Bz Direct
+# Bz ~~Direct~~ Connect
 
 **Softphone de BZ Télécom pour FreePBX.** Il remplace le téléphone de bureau sur Windows, Mac, Android, iPhone et dans le navigateur : même poste, mêmes fonctions, partout.
 
