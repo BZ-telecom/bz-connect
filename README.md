@@ -195,7 +195,7 @@ docs/             Guides (voir ci-dessous)
 
 ## Historique des versions
 
-### 1.3.0 — 25 novembre 2026
+### 1.3.0 — 24 novembre 2026
 **Nouveautés**
 - **Audio HD G.722** en SIP classique (Windows et Android), proposé en premier, puis G.711. Chaîne audio passée en 16 kHz.
 - **Nouvelle barre latérale** : Statut, compte (clic = changer de compte), Thème, Réglages, **Aide**, Déconnexion.
@@ -219,13 +219,13 @@ docs/             Guides (voir ci-dessous)
 - Déconnexion qui ne ramenait pas à l'écran de connexion (et reconnexion automatique bloquée).
 - Case « Lancer au démarrage » du menu de l'icône qui n'indiquait pas toujours l'état réel.
 
-### 1.2.0 — 24 novembre 2026
+### 1.2.0 — 23 novembre 2026
 - **G.729 retiré** (licence GPLv3 de bcg729) ; G.711 seulement en SIP classique.
 - **SIP classique sur Android** (plugin natif `BzUdp`), à valider sur un vrai téléphone.
 - Correction : « Connexion… » bloqué sur les serveurs sans SBC (sip04, sip44).
 - Correction : les chiffres tapés pendant un appel réapparaissaient dans les appels suivants.
 
-### 1.1.0 — 23 novembre 2026
+### 1.1.0 — 20 novembre 2026
 - **Appels entrants en SIP classique derrière le SBC de BZ** (sip295) : contact au nom du poste, adresse privée, correction du port ajouté par le SBC dans les réponses (BLF / messagerie).
 - Journal SIP sur Windows (`%APPDATA%\pbx-softphone\sip-trace.log`).
 - Thèmes « Verre » (sombre) et « Blanc pur » (clair).
