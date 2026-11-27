@@ -5,8 +5,7 @@ Réglages → Application → **Mises à jour → Rechercher**.
 ## App de bureau (Windows / Mac)
 
 L'app utilise `electron-updater`. Elle compare sa version avec le fichier `latest.yml` publié à l'adresse
-`build.publish.url` de `package.json` (actuellement `https://bztelecom.ca/bzdirect/mises-a-jour/` — à changer
-pour ton serveur).
+`build.publish.url` de `package.json` (actuellement `https://bztelecom.ca/bzdirect/mises-a-jour/` — à changer).
 
 Publier une nouvelle version :
 1. Augmenter `version` dans `package.json` (ex. 1.0.0 → 1.0.1) et `APP_VERSION` dans `src/config/version.ts`.
