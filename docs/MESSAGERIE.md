@@ -1,7 +1,4 @@
-# Étude : messagerie texte dans l'app (à venir)
-
-**Oui, c'est faisable**, et l'app actuelle est prête à l'accueillir : SIP.js gère les messages
-SIP (`MESSAGE`), et on a déjà la passerelle (push, appareils) pour livrer les messages app fermée.
+# Étude : messagerie texte dans l'app (à venir) - Depuis mon cher Claude
 
 ## Trois niveaux possibles
 
