@@ -360,11 +360,17 @@ ipcMain.on("bz:theme", (_e, theme) => {
 // Reglages : lancement au demarrage
 // Compte gere : appels au serveur de provisioning BZ Connect depuis le processus principal.
 // Le serveur ne renvoie pas d'en-tetes CORS ; une page app:// ne peut donc pas l'appeler directement.
-// Limite : HTTPS seulement, chemins /api/v1/ seulement, en-tetes et taille bornes.
+// Limite : origine canonique et routes gerees seulement, en-tetes et taille bornes.
 ipcMain.handle("bz:managed-fetch", async (e, url, init) => {
   if (!fromApp(e)) throw new Error("refuse");
-  const u = new URL(String(url));
-  if (u.protocol !== "https:" || u.username || u.password || !u.pathname.includes("/api/v1/")) throw new Error("Adresse refusee");
+  const raw = String(url);
+  const u = new URL(raw);
+  const prefix = "https://bzconnect01.bztelecom.ca/api/v1/";
+  const route = raw.startsWith(prefix) ? raw.slice(prefix.length) : "";
+  const allowed = /^(?:auth\/(?:activate|login|mfa|refresh|logout)|devices\/[0-9a-f-]{36}\/force-sync|provisioning\/sip-credentials|enrollment\/requests(?:\/[0-9a-f-]{36}\/(?:poll|claim))?)$/.test(route)
+    || /^provisioning\/(?:config|features|blf|contacts)\.xml\?revision=[0-9]+$/.test(route);
+  // Compare the original bytes as well: URL parsing normalizes ports, dot segments and backslashes.
+  if (!allowed || u.href !== raw || u.origin !== "https://bzconnect01.bztelecom.ca" || u.hash || u.username || u.password) throw new Error("Adresse refusee");
   const o = init && typeof init === "object" ? init : {};
   const method = o.method === "POST" ? "POST" : "GET";
   const headers = {};
@@ -374,11 +380,18 @@ ipcMain.handle("bz:managed-fetch", async (e, url, init) => {
   }
   const body = typeof o.body === "string" && o.body.length < 65536 ? o.body : undefined;
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 15000);
+  let timer;
   try {
-    const res = await net.fetch(u.href, { method, headers, body, cache: "no-store", credentials: "omit", signal: ctrl.signal });
-    const text = await res.text();
-    return { status: res.status, body: text.slice(0, 512 * 1024) };
+    return await Promise.race([
+      (async () => {
+        // Never replay credential-bearing POST bodies across redirects, even within the same origin.
+        const res = await net.fetch(u.href, { method, headers, body, cache: "no-store", credentials: "omit", redirect: "manual", signal: ctrl.signal });
+        if ((res.status >= 300 && res.status < 400) || res.redirected || (res.url && res.url !== u.href) || (u.pathname.includes("/api/v1/enrollment/requests") && res.url !== u.href)) throw new Error("Reponse refusee");
+        const text = await res.text();
+        return { status: res.status, body: text.slice(0, 512 * 1024), url: res.url || u.href, contentType: res.headers?.get("content-type") || "" };
+      })(),
+      new Promise((_, reject) => { timer = setTimeout(() => { ctrl.abort(); reject(new Error("Managed fetch timeout")); }, 15000); }),
+    ]);
   } finally {
     clearTimeout(timer);
   }

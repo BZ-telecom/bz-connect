@@ -12,6 +12,7 @@
 // L'application des réglages est dans src/ui/settings/managed.ts.
 
 import { BRAND } from "../config/brand";
+import type { EnrollmentSession } from "./enrollment-v2";
 import { desktop } from "../platform/runtime";
 import { FEATURES, type FeatureFlags } from "../modules/features";
 
@@ -103,7 +104,13 @@ async function call(
         headers,
         body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
       });
-      res = new Response(r.status === 204 || r.status === 304 ? null : r.body, { status: r.status });
+      const expectedType = (opts.accept ?? "application/json").toLowerCase();
+      const actualType = typeof r.contentType === "string" ? r.contentType.split(";", 1)[0].trim().toLowerCase() : "";
+      if (r.url !== base + path || actualType !== expectedType) throw new ManagedError("Réponse du serveur de comptes refusée");
+      res = new Response(r.status === 204 || r.status === 304 ? null : r.body, {
+        status: r.status,
+        headers: { "Content-Type": r.contentType! },
+      });
     } else
     res = await fetch(base + path, {
       method: opts.method ?? (opts.body !== undefined ? "POST" : "GET"),
@@ -111,8 +118,10 @@ async function call(
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
       cache: "no-store",
       credentials: "omit",
+      redirect: "error",
       signal: ctrl.signal,
     });
+    if (res.redirected || (res.url && res.url !== base + path)) throw new ManagedError("Redirection du serveur de comptes refusée");
   } catch (e) {
     throw new ManagedError(
       (e as Error).name === "AbortError"
@@ -140,6 +149,7 @@ const json = async <T>(r: Response) => (await r.json()) as T;
 
 export interface ManagedSession {
   api: string;
+  onRefresh?: (session: ManagedSession) => void;
   deviceId: string;
   tenantId: string;
   userId: string;
@@ -175,6 +185,10 @@ function sessionFrom(api: string, t: TokenPair, expectedDevice = deviceId()): Ma
     // marge de 15 s pour ne pas envoyer un jeton qui expire en route
     accessExpiresAt: Date.now() + Math.max(0, t.expiresIn - 15) * 1000,
   };
+}
+
+export function managedEnrollmentSession(origin: string, pair: EnrollmentSession, expectedDevice: string): ManagedSession {
+  return sessionFrom(origin + "/api/v1", pair, expectedDevice);
 }
 
 /**
@@ -279,6 +293,7 @@ async function access(s: ManagedSession): Promise<string> {
   const next = sessionFrom(s.api, t, s.deviceId);
   if (next.tenantId !== s.tenantId || next.userId !== s.userId) throw new ManagedError("Session incohérente", 401);
   Object.assign(s, next); // le nouveau refreshToken doit être enregistré par l'appelant
+  s.onRefresh?.(s);
   return s.accessToken!;
 }
 

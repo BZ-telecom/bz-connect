@@ -1,4 +1,8 @@
-import { isManaged, managedActivateSignIn, managedSync } from "./managed";
+import { isManaged, managedActivateSignIn, managedEnrollmentSignIn, retryPendingEnrollment, finishPendingEnrollment, managedSync } from "./managed";
+import { EnrollmentRequest, parseEnrollmentQr, type EnrollmentQr } from "../../services/enrollment-v2";
+import { deviceId, ManagedError } from "../../services/managed";
+import { readPendingEnrollment, preflightPendingEnrollment } from "../../services/enrollment-recovery";
+import { desktop } from "../../platform/runtime";
 import { parseActivationQr, type ActivationQr } from "../../services/managed";
 import { activate } from "../../app/accounts";
 import { connect } from "../../app/connection";
@@ -110,8 +114,102 @@ async function applyActivation(qr: ActivationQr) {
   await activate(next, "Compte géré activé");
 }
 
+async function applyEnrollment(qr: EnrollmentQr) {
+  const id = deviceId();
+  if (readPendingEnrollment(qr, id)) {
+    if (phone.allCalls.length) { toast("Termine l'appel en cours avant de réessayer"); return; }
+    const body = el("p", "summary", "Cet appareil est déjà autorisé. Réessayer la configuration sans nouvelle demande ni courriel ?");
+    if (!await sheet({title: "Reprendre le Compte géré", body, ok: "Réessayer"})) return;
+    try {
+      const next = await retryPendingEnrollment(qr, id);
+      if (!next) throw new Error("Session de confirmation indisponible");
+      setAddingAccount(isComplete(settings));
+      if (!await activate(next, "Compte géré activé")) throw new Error("Appareil autorisé, mais la connexion SIP a échoué. Réessaie avec le même QR.");
+      finishPendingEnrollment(qr, id);
+    } catch (e) {
+      if (e instanceof ManagedError && e.sessionLost) finishPendingEnrollment(qr, id);
+      toast((e as Error).message, 8000);
+    }
+    return;
+  }
+  const details = el("dl", "summary");
+  details.append(el("dt", undefined, "Serveur"), el("dd", undefined, qr.server),
+    el("dt", undefined, "Confirmation"), el("dd", undefined, "Un courriel sera envoyé à l'adresse du compte après ta demande. Aucun mot de passe SIP dans ce QR."));
+  if (!await sheet({title: "Demander l'accès à ce Compte géré ?", body: details, ok: "Demander la confirmation"})) return;
+  if (phone.allCalls.length) { toast("Termine l'appel en cours avant de demander un appareil"); return; }
+  try { preflightPendingEnrollment(); }
+  catch (e) { toast((e as Error).message + ". Aucune demande envoyée; rétablis le coffre et le stockage avant de réessayer.", 8000); return; }
+  // Electron uses the existing bounded, HTTPS-only managed-fetch bridge.
+  const managedFetch = desktop?.managedFetch;
+  const transport: typeof fetch = managedFetch ? async (url, init) => {
+    if (init?.signal?.aborted) throw new DOMException("Aborted", "AbortError");
+    const r = await managedFetch(String(url), {method: "POST", headers: {Accept: "application/json", "Content-Type": "application/json"}, body: String(init?.body ?? ""), redirect: init?.redirect});
+    if (init?.signal?.aborted) throw new DOMException("Aborted", "AbortError");
+    if (r.url !== String(url) || r.contentType?.split(";")[0].trim().toLowerCase() !== "application/json") throw new Error("Réponse de confirmation refusée");
+    const response = new Response(r.body, {status: r.status, headers: {"content-type": r.contentType}});
+    Object.defineProperty(response, "url", {value: r.url});
+    return response;
+  } : fetch.bind(window);
+  let commitStarted = false;
+  const request = new EnrollmentRequest(qr, id, async (pair) => {
+    const next = await managedEnrollmentSignIn(qr, pair, id);
+    setAddingAccount(isComplete(settings));
+    if (!await activate(next, "Compte géré activé"))
+      throw new Error("Appareil autorisé, mais la connexion SIP a échoué. Scanne le QR de nouveau après vérification du poste.");
+    finishPendingEnrollment(qr, id);
+  }, transport, () => {
+    commitStarted = true;
+    const button = $<HTMLButtonElement>("#sheet-ok");
+    button.disabled = true;
+    button.textContent = "Activation en cours…";
+  });
+  try { await request.start(); } catch { toast("Demande de confirmation refusée", 8000); return; }
+  if (request.status !== "pending") return;
+  const pending = el("div", "summary");
+  pending.append(el("p", undefined, "Compare cet identifiant avec celui du courriel avant de confirmer :"),
+    el("strong", undefined, request.requestId), el("p", undefined, "En attente de confirmation par courriel (10 minutes maximum)."));
+  let open = true;
+  const dialog = sheet({title: "Confirmation par courriel", body: pending, ok: "Annuler la demande", cancel: false}).then(() => {
+    open = false;
+    if (!commitStarted) request.cancel();
+  });
+  const claimOutcomeUncertain = () => request.status === "claiming";
+  const claimValidated = () => request.status === "activating";
+  while (open && request.status === "pending") {
+    await new Promise((resolve) => window.setTimeout(resolve, 3000));
+    if (!open) break;
+    // Never consume the one-use claim while SIP cannot switch accounts.
+    if (phone.allCalls.length) continue;
+    try { await request.poll(); } catch (e) {
+      if (e instanceof ManagedError && e.sessionLost) finishPendingEnrollment(qr, id);
+      const message = readPendingEnrollment(qr, id)
+        ? "Appareil autorisé, mais configuration indisponible. Scanne le même QR pour réessayer sans nouveau courriel."
+        : claimValidated()
+          ? "Appareil autorisé, mais session non enregistrée. Demande une nouvelle confirmation par courriel sur ce même appareil; ne réessaie pas l'ancienne session."
+          : claimOutcomeUncertain()
+            ? "Résultat incertain. Scanne le même QR pour demander une nouvelle confirmation par courriel sur ce même appareil."
+            : "Confirmation refusée ou expirée";
+      if (open) toast(message, 8000);
+      break;
+    }
+  }
+  if (open) {
+    const button = $<HTMLButtonElement>("#sheet-ok");
+    button.disabled = false;
+    button.click();
+  }
+  await dialog;
+}
+
 /** Traite un texte lu (QR, lien, saisie). */
 export async function handleProvisioningInput(raw: string) {
+  try {
+    const enrollment = parseEnrollmentQr(raw);
+    if (enrollment) return await applyEnrollment(enrollment);
+  } catch (e) {
+    toast((e as Error).message, 6000);
+    return;
+  }
   // QR d'activation du Compte géré (avant les autres formats : c'est aussi du JSON)
   try {
     const qr = parseActivationQr(raw);
