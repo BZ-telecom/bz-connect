@@ -353,8 +353,12 @@
       0 0 0 1px rgba(255, 140, 0, 0.08);
     padding: 36px 22px 28px;
     overflow: auto;
+    scrollbar-width: none; /* défile à la molette au besoin, sans barre visible */
     justify-content: flex-start;
     gap: 14px;
+  }
+  .call-screen::-webkit-scrollbar {
+    display: none;
   }
   .call-screen .call-actions {
     margin-top: auto;
@@ -388,11 +392,13 @@
   }
 }
 
-@media (min-width: 1024px) and (max-height: 760px) {
+@media (min-width: 1024px) and (max-height: 820px) {
   .call-screen {
     height: calc(100vh - 32px);
     bottom: 16px;
-    padding-top: 24px;
+    padding-top: 20px;
+    padding-bottom: 18px;
+    gap: 8px;
   }
 }
 
