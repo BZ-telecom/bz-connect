@@ -52,23 +52,23 @@ export async function linksSheet() {
   const note = (txt: string) => body.append(el("p", "muted small", txt));
   if (desktop) {
     note(
-      "Les liens tel:, sip: et callto: (sites web, Outlook, Teams, CRM) peuvent ouvrir Bz Direct sur cet ordinateur.",
+      "Les liens tel:, sip: et callto: (sites web, Outlook, Teams, CRM) peuvent ouvrir BZ Connect sur cet ordinateur.",
     );
-    const b = el("button", "primary wide", "Utiliser Bz Direct pour les appels");
+    const b = el("button", "primary wide sheet-main-action", "Utiliser BZ Connect pour les appels");
     b.type = "button";
     b.addEventListener("click", () => void proposeCallApp());
     body.append(b);
   } else if (isNative && platform === "android") {
     note(
-      "Quand tu touches un numéro de téléphone (site web, courriel, Contacts), Android propose Bz Direct : choisis « Toujours » pour qu'il soit utilisé à chaque fois.",
+      "Quand tu touches un numéro de téléphone (site web, courriel, Contacts), Android propose BZ Connect : choisis « Toujours » pour qu'il soit utilisé à chaque fois.",
     );
   } else if (isNative && platform === "ios") {
     note(
-      "Sur iPhone, les liens tel: ouvrent toujours l'app Téléphone d'Apple. Les liens sip: et bzdirect: ouvrent Bz Direct.",
+      "Sur iPhone, les liens tel: ouvrent toujours l'app Téléphone d'Apple. Les liens sip: et bzdirect: ouvrent BZ Connect.",
     );
   } else if ("registerProtocolHandler" in navigator && location.protocol === "https:") {
-    note("Ce navigateur peut ouvrir les liens tel: et sip: avec Bz Direct. Il te demandera une confirmation.");
-    const b = el("button", "primary wide", "Ouvrir les liens d'appel avec Bz Direct");
+    note("Ce navigateur peut ouvrir les liens tel: et sip: avec BZ Connect. Il te demandera une confirmation.");
+    const b = el("button", "primary wide sheet-main-action", "Ouvrir les liens d'appel avec BZ Connect");
     b.type = "button";
     b.addEventListener("click", () => {
       const target = `${location.origin}${location.pathname}?dial=%s`;
@@ -83,20 +83,20 @@ export async function linksSheet() {
     body.append(b);
   } else
     note(
-      "Ce navigateur ne permet pas d'ouvrir les liens d'appel avec une app web. Installe l'app de bureau Bz Direct.",
+      "Ce navigateur ne permet pas d'ouvrir les liens d'appel avec une app web. Installe l'app de bureau BZ Connect.",
     );
-  await sheet({ title: "Clic pour appeler", body, ok: "Fermer", cancel: false });
+  await sheet({ title: "Clic pour appeler", body, ok: "Fermer", cancel: false, danger: true });
 }
 
-/** Demande à Windows de proposer Bz Direct pour les liens d'appel (fenêtre de choix du système). */
+/** Demande à Windows de proposer BZ Connect pour les liens d'appel (fenêtre de choix du système). */
 async function proposeCallApp() {
   const r = await desktop?.setDefaultCallApp?.();
-  if (r === "default") toast("Bz Direct est l'app d'appel par défaut", 5000);
-  else if (r === "picker") toast("Choisis Bz Direct puis « Toujours » pour l'utiliser à chaque fois", 7000);
+  if (r === "default") toast("BZ Connect est l'app d'appel par défaut", 5000);
+  else if (r === "picker") toast("Choisis BZ Connect puis « Toujours » pour l'utiliser à chaque fois", 7000);
   else
     toast(
       desktop?.platform === "win32"
-        ? "Dans Applications par défaut, choisis Bz Direct pour TEL et CALLTO"
+        ? "Dans Applications par défaut, choisis BZ Connect pour TEL et CALLTO"
         : "Impossible de changer l'app d'appel par défaut",
       8000,
     );
@@ -104,7 +104,7 @@ async function proposeCallApp() {
 
 const ASKED_KEY = "bz.callAppAsked";
 
-/** Windows : une seule fois, une fois le compte configuré, propose d'utiliser Bz Direct pour les appels. */
+/** Windows : une seule fois, une fois le compte configuré, propose d'utiliser BZ Connect pour les appels. */
 async function askCallAppOnce() {
   if (desktop?.platform !== "win32" || !desktop.setDefaultCallApp || !isComplete(settings)) return;
   try {
@@ -119,9 +119,9 @@ async function askCallAppOnce() {
     /* stockage indisponible */
   }
   const ok = await sheet({
-    title: "Appeler avec Bz Direct ?",
-    body: "Les numéros sur lesquels tu cliques (sites web, Outlook, Teams, CRM) pourront s'ouvrir dans Bz Direct. Windows va te demander de confirmer.",
-    ok: "Utiliser Bz Direct",
+    title: "Appeler avec BZ Connect ?",
+    body: "Les numéros sur lesquels tu cliques (sites web, Outlook, Teams, CRM) pourront s'ouvrir dans BZ Connect. Windows va te demander de confirmer.",
+    ok: "Utiliser BZ Connect",
     cancel: "Plus tard",
   });
   if (ok) await proposeCallApp();

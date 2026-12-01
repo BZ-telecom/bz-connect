@@ -1,7 +1,7 @@
 {
-  "name": "Bz Direct",
-  "short_name": "Bz Direct",
-  "description": "Softphone Bz Direct de BZ Télécom",
+  "name": "BZ Connect",
+  "short_name": "BZ Connect",
+  "description": "Softphone BZ Connect de BZ Télécom",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

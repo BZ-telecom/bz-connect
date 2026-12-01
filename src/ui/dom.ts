@@ -1,8 +1,10 @@
+import { logActivity } from "../services/activity";
 export const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
 let toastTimer: number | undefined;
 
 export function toast(msg: string, ms = 3500) {
+  logActivity("info", "message", msg); // tout message montré à l'utilisateur va dans le journal du support
   const t = $("#toast");
   t.textContent = msg;
   t.hidden = false;
@@ -15,6 +17,7 @@ interface SheetOptions {
   body: HTMLElement | string;
   ok?: string; // libellé du bouton principal
   cancel?: string | false; // false = pas de bouton Annuler
+  danger?: boolean; // bouton principal en contour rouge (automatique pour « Fermer »)
 }
 
 /** Affiche une fenêtre modale ; résout true si l'utilisateur valide. */
@@ -29,8 +32,11 @@ export function sheet(opts: SheetOptions): Promise<boolean> {
   const ok = $<HTMLButtonElement>("#sheet-ok");
   const cancel = $<HTMLButtonElement>("#sheet-cancel");
   ok.textContent = opts.ok ?? "OK";
+  // Tout bouton « Fermer » : contour rouge (pas plein)
+  ok.classList.toggle("btn-close", !!opts.danger || ok.textContent === "Fermer");
   cancel.hidden = opts.cancel === false;
   cancel.textContent = typeof opts.cancel === "string" ? opts.cancel : "Annuler";
+  cancel.classList.toggle("btn-close", cancel.textContent === "Fermer");
   root.hidden = false;
   return new Promise((resolve) => {
     const done = (v: boolean) => {

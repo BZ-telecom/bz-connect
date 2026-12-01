@@ -269,7 +269,7 @@ export class RtpSessionDescriptionHandler implements SessionDescriptionHandler, 
     const lines = [
       "v=0",
       `o=- ${this.sessionId} ${this.version++} IN IP4 ${address}`,
-      "s=Bz Direct",
+      "s=BZ Connect",
       `c=IN IP4 ${address}`,
       "t=0 0",
       `m=audio ${this.localPort} RTP/AVP ${types.join(" ")}`,

@@ -1,3 +1,4 @@
+import { activityText } from "./activity";
 // Rapports de plantage et d'erreurs.
 // - Erreurs JavaScript (exceptions, promesses rejetées) capturées automatiquement
 // - Plantages natifs Android (enregistrés au plantage, remontés au lancement suivant)
@@ -28,9 +29,11 @@ const recent = new Map<string, number>(); // anti-doublons
 // Erreurs sans intérêt (navigateur, extensions, médias interrompus)
 const IGNORED = [/ResizeObserver loop/i, /The play\(\) request was interrupted/i, /AbortError/i, /^Script error\.?$/i];
 
+/** Erreurs des 48 dernières heures (les plus anciennes sont oubliées, comme le journal d'activité) */
 export function listCrashes(): CrashReport[] {
   try {
-    return JSON.parse(localStorage.getItem(KEY) ?? "[]") as CrashReport[];
+    const limit = Date.now() - 48 * 3_600_000;
+    return (JSON.parse(localStorage.getItem(KEY) ?? "[]") as CrashReport[]).filter((r) => r.at >= limit);
   } catch {
     return [];
   }
@@ -102,5 +105,13 @@ export function crashReportText(header: string) {
   const lines = listCrashes().map(
     (r) => `[${new Date(r.at).toLocaleString("fr-CA")}] (${r.kind}) ${r.message}${r.stack ? `\n${r.stack}` : ""}`,
   );
-  return `${header}\n\n${lines.join("\n\n") || "Aucune erreur enregistrée."}`;
+  return [
+    header,
+    "",
+    "==== Erreurs détaillées (48 dernières heures) ====",
+    lines.join("\n\n") || "Aucune erreur enregistrée.",
+    "",
+    "==== Journal d'activité (48 dernières heures) ====",
+    activityText(),
+  ].join("\n");
 }

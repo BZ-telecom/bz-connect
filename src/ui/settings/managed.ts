@@ -1,0 +1,199 @@
+// Compte géré : connexion, application de la configuration reçue et synchronisation périodique.
+// La partie réseau et les vérifications sont dans src/services/managed.ts.
+
+import { connect } from "../../app/connection";
+import { phone, setSettings, settings } from "../../app/state";
+import { BRAND } from "../../config/brand";
+import { setDirectory } from "../../data/contacts";
+import { replaceKeys, type KeySlots, type ProgKey } from "../../data/keys";
+import { emptySettings, saveSettings, type Settings } from "../../data/settings";
+import { setFeatures, type FeatureFlags } from "../../modules/features";
+import {
+  deviceId,
+  ManagedError,
+  managedActivate,
+  managedLogin,
+  managedLogout,
+  managedPull,
+  type ActivationQr,
+  type ManagedConfig,
+  type ManagedSession,
+} from "../../services/managed";
+import { el, sheet, toast } from "../dom";
+import { renderIdentity } from "../identity";
+import { refreshKeys } from "../keys";
+import { fillForm } from "./manual";
+
+export const isManaged = (s: Settings = settings) => !!s.managedApi && !!s.managedUser;
+
+let session: ManagedSession | undefined; // garde le jeton d'accès en mémoire entre deux synchronisations
+let running: Promise<boolean> | undefined;
+let lastSync = 0;
+let refreshEvery = 300;
+
+function sessionFor(s: Settings): ManagedSession {
+  if (session && session.userId === s.managedUser && session.api === s.managedApi) return session;
+  return (session = {
+    api: s.managedApi,
+    deviceId: s.managedDevice || deviceId(),
+    tenantId: s.managedTenant,
+    userId: s.managedUser,
+    refreshToken: s.managedRefresh,
+  });
+}
+
+async function askMfa(): Promise<string | undefined> {
+  const input = el("input");
+  input.inputMode = "numeric";
+  input.autocomplete = "one-time-code";
+  input.placeholder = "Code à 6 chiffres";
+  const body = el("div", "contact-form");
+  body.append(el("p", "muted small", "Entre le code de ton application d'authentification."), input);
+  window.setTimeout(() => input.focus(), 50);
+  return (await sheet({ title: "Vérification en deux étapes", body, ok: "Valider" })) ? input.value : undefined;
+}
+
+/** Réglages SIP du compte à partir de la configuration reçue */
+function toSettings(base: Settings, cfg: ManagedConfig, s: ManagedSession): Settings {
+  return {
+    ...base,
+    displayName: cfg.displayName || base.displayName,
+    username: cfg.sipUsername,
+    authUser: "",
+    password: cfg.sipPassword,
+    ha1: "",
+    domain: cfg.domain,
+    wssUrl: cfg.wssUrl,
+    transport: "wss",
+    sipServer: "",
+    provisioningUrl: "",
+    locked: true,
+    managedApi: s.api,
+    managedRefresh: s.refreshToken,
+    managedTenant: s.tenantId,
+    managedUser: s.userId,
+    managedDevice: s.deviceId,
+    managedRevision: cfg.revision,
+    managedFeatures: JSON.stringify(cfg.features),
+  };
+}
+
+/** Touches du portail → touches de l'app (BZ Connect : 48 au maximum, BRAND.maxKeys) */
+function toKeys(cfg: ManagedConfig): KeySlots {
+  const slots: KeySlots = [];
+  for (const k of [...cfg.keys].sort((a, b) => a.position - b.position)) {
+    let key: ProgKey | null = null;
+    const base = { label: k.label || k.target, number: k.target, internal: false, pickup: false };
+    if (k.type === "blf") key = { ...base, type: "contact", internal: true };
+    else if (k.type === "speedDial") key = { ...base, type: "contact" };
+    else if (k.type === "parking") key = { ...base, type: "park" };
+    else if (k.type === "voicemail" || k.type === "queueLogin" || k.type === "queueLogout") key = { ...base, type: "func" };
+    else if (k.type === "pickup" && BRAND.callPickup) key = { ...base, type: "func" };
+    if (key) slots[k.position - 1] = key;
+  }
+  return Array.from(slots, (k) => k ?? null);
+}
+
+/** Droits, touches et annuaire reçus */
+function applyExtras(cfg: ManagedConfig) {
+  setFeatures(cfg.features, "provisioning");
+  if (cfg.keys.length) replaceKeys(toKeys(cfg));
+  setDirectory(cfg.contacts);
+  refreshKeys();
+  refreshEvery = cfg.refreshSeconds;
+}
+
+/** Droits du compte actif : ceux du Compte géré, sinon tout est permis. À appeler à chaque changement de compte. */
+export function applyAccountFeatures() {
+  if (!isManaged()) return setFeatures(null);
+  try {
+    setFeatures(JSON.parse(settings.managedFeatures || "{}") as Partial<FeatureFlags>, "provisioning");
+  } catch {
+    setFeatures({}, "provisioning");
+  }
+}
+
+/** Connexion « Compte géré » : renvoie les réglages du compte à activer. */
+export async function managedSignIn(identifier: string, password: string, company: string): Promise<Settings> {
+  const s = await managedLogin(identifier, password, company, askMfa);
+  session = s;
+  const cfg = await managedPull(s, 0);
+  applyExtras(cfg);
+  lastSync = Date.now();
+  return toSettings({ ...emptySettings(), debug: settings.debug }, cfg, s);
+}
+
+/** Activation par QR (code à usage unique du portail) : renvoie les réglages du compte à activer. */
+export async function managedActivateSignIn(qr: ActivationQr): Promise<Settings> {
+  const s = await managedActivate(qr);
+  session = s;
+  // Appareil activé : même si la suite échoue, la session est gardée pour réessayer sans nouveau code
+  const cfg = await managedPull(s, 0);
+  applyExtras(cfg);
+  lastSync = Date.now();
+  return toSettings({ ...emptySettings(), debug: settings.debug }, cfg, s);
+}
+
+/** Session perdue (appareil révoqué, compte suspendu, jeton expiré) : on coupe et on demande de se reconnecter. */
+async function sessionLost() {
+  session = undefined;
+  setSettings({ ...settings, password: "", managedRefresh: "" });
+  saveSettings(settings);
+  await phone.disconnect();
+  renderIdentity();
+  toast("Ton accès au Compte géré a été retiré ou a expiré : reconnecte-toi", 8000);
+}
+
+/** Recharge la configuration du Compte géré. Renvoie true si quelque chose a changé. */
+export function managedSync(manual: boolean): Promise<boolean> {
+  if (!isManaged() || !settings.managedRefresh) return Promise.resolve(false);
+  return (running ??= (async () => {
+    const s = sessionFor(settings);
+    try {
+      const cfg = await managedPull(s, settings.managedRevision);
+      const next = toSettings(settings, cfg, s);
+      const sipChanged = (["username", "password", "domain", "wssUrl"] as const).some((k) => next[k] !== settings[k]);
+      const changed = cfg.revision !== settings.managedRevision || sipChanged;
+      setSettings(next);
+      saveSettings(settings);
+      applyExtras(cfg);
+      lastSync = Date.now();
+      if (changed) {
+        fillForm(settings);
+        renderIdentity();
+      }
+      if (sipChanged && !phone.allCalls.length) await connect();
+      if (manual) toast(changed ? "Configuration mise à jour" : "Configuration déjà à jour");
+      return changed;
+    } catch (e) {
+      // Le jeton de rafraîchissement a pu changer avant l'erreur : il faut garder le nouveau
+      if (s.refreshToken !== settings.managedRefresh) {
+        setSettings({ ...settings, managedRefresh: s.refreshToken });
+        saveSettings(settings);
+      }
+      if (e instanceof ManagedError && e.sessionLost) await sessionLost();
+      else if (manual) toast((e as Error).message, 6000);
+      return false;
+    } finally {
+      running = undefined;
+    }
+  })());
+}
+
+/** Déconnexion d'un compte géré : prévenir le serveur (au mieux) */
+export async function managedSignOut(s: Settings) {
+  if (!isManaged(s) || !s.managedRefresh) return;
+  await managedLogout(sessionFor(s));
+  session = undefined;
+}
+
+export function initManaged() {
+  applyAccountFeatures();
+  // Synchronisation régulière tant que l'app est ouverte (fréquence fixée par le serveur)
+  window.setInterval(() => {
+    if (isManaged() && !document.hidden && Date.now() - lastSync >= refreshEvery * 1000) void managedSync(false);
+  }, 30000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && isManaged() && Date.now() - lastSync >= 60000) void managedSync(false);
+  });
+}

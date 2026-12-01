@@ -31,7 +31,7 @@ THEMES = {
     "light": {"bg": (255, 255, 255), "text": (26, 26, 26)},
     "dark": {"bg": (32, 32, 32), "text": (242, 242, 242)},
 }
-TEXTS = {"fr": "Installation de Bz Direct…", "en": "Installing Bz Direct…"}
+TEXTS = {"fr": "Installation de BZ Connect…", "en": "Installing BZ Connect…"}
 SCALES = [100, 125, 150, 200]
 
 

@@ -1,0 +1,30 @@
+          <!-- Personnalisation (nom, photo, sonnerie) -->
+          <div id="panel-profile" class="panel">
+            <button class="back" type="button" data-back>‹ Retour</button>
+            <h2>Profil et sonneries</h2>
+            <div class="profile-photo">
+              <div class="avatar profile-avatar" id="pf-avatar"></div>
+              <div class="profile-photo-actions">
+                <label class="secondary file-btn">
+                  Choisir une photo
+                  <input id="pf-photo" type="file" accept="image/*" hidden />
+                </label>
+                <button id="pf-photo-remove" class="link danger" type="button">Retirer la photo</button>
+              </div>
+            </div>
+            <form id="profile-form" autocomplete="off">
+              <label>Nom affiché
+                <input id="pf-name" maxlength="40" placeholder="Ton nom" />
+              </label>
+              <p class="muted small field-help">C'est le nom que voient les personnes que tu appelles. Vide = nom du compte.</p>
+
+              <h3 class="sub">Sonnerie</h3>
+              <div id="pf-ringtones" class="ringtones" role="radiogroup" aria-label="Sonnerie"></div>
+              <label class="range">Volume de la sonnerie <span id="pf-volume-val"></span>
+                <input id="pf-volume" type="range" min="0" max="100" step="5" />
+              </label>
+              <label class="check"><input type="checkbox" id="pf-vibrate" /> Vibrer aussi (téléphones compatibles)</label>
+              <p class="muted small field-help">Sur iPhone et Android, quand l'app est fermée, c'est la sonnerie du téléphone qui joue.</p>
+              <button class="primary wide" type="submit">Enregistrer</button>
+            </form>
+          </div>

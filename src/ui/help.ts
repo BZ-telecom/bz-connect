@@ -33,7 +33,7 @@ export async function helpSheet() {
   body.append(
     el("p", "muted", "L'équipe de BZ Télécom peut t'aider. Écris-nous un courriel ou appelle-nous."),
     contactButton(MAIL_ICON, SUPPORT_EMAIL, () => {
-      openExternal(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Bz Direct : demande d'aide")}`);
+      openExternal(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("BZ Connect : demande d'aide")}`);
       $<HTMLButtonElement>("#sheet-ok").click();
     }),
     contactButton(PHONE_ICON, SUPPORT_PHONE_LABEL, () => {

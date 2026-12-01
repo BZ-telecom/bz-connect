@@ -6,7 +6,7 @@ export const EN: Record<string, string> = {
   Téléphone: "Phone",
   Clavier: "Keypad",
   Contacts: "Contacts",
-  Récents: "Recents",
+  Historique: "History",
   Réglages: "Settings",
   Diagnostic: "Diagnostics",
   "Mon poste": "My line",
@@ -45,8 +45,8 @@ export const EN: Record<string, string> = {
   "Sortie par défaut du système": "System default output",
   "Périphérique débranché": "Unplugged device",
   "Lancer au démarrage de l'ordinateur": "Start when the computer starts",
-  "Bz Direct s'ouvre réduit, prêt à recevoir les appels": "Bz Direct opens minimized, ready to take calls",
-  "Bz Direct se lancera au démarrage de l'ordinateur": "Bz Direct will start with the computer",
+  "BZ Connect s'ouvre réduit, prêt à recevoir les appels": "BZ Connect opens minimized, ready to take calls",
+  "BZ Connect se lancera au démarrage de l'ordinateur": "BZ Connect will start with the computer",
   "Lancement au démarrage désactivé": "Start with the computer turned off",
   "Historique des appels": "Call history",
   "Effacé automatiquement après": "Automatically cleared after",
@@ -69,6 +69,7 @@ export const EN: Record<string, string> = {
   Actualiser: "Refresh",
   Réessayer: "Retry",
   Personnaliser: "Customize",
+  Éditer: "Edit",
   "Code QR": "QR code",
   Géré: "Managed",
   TEST: "TEST",
@@ -149,7 +150,7 @@ export const EN: Record<string, string> = {
   REC: "REC",
 
   // ---- enregistrement
-  "Enregistrement arrêté — il sera dans Récents": "Recording stopped — you'll find it in Recents",
+  "Enregistrement arrêté — il sera dans Historique": "Recording stopped — you'll find it in History",
   "Enregistrement démarré — pense à prévenir ton interlocuteur": "Recording started — remember to tell the other party",
   "Enregistrement introuvable (supprimé ?)": "Recording not found (deleted?)",
   "Enregistrement non pris en charge sur cet appareil": "Recording isn't supported on this device",
@@ -188,6 +189,9 @@ export const EN: Record<string, string> = {
   "Supprimer ce contact": "Delete this contact",
   Nom: "Name",
   "Voyant d'occupation (extension interne)": "Busy light (internal extension)",
+  "Ajouter aux touches BLF": "Add to BLF keys",
+  "Déjà dans les touches BLF": "Already in BLF keys",
+  "Contact enregistré — toutes les touches BLF sont déjà utilisées": "Contact saved — all BLF keys are already in use",
   Disponible: "Available",
   Occupé: "Busy",
   Absent: "Away",
@@ -239,7 +243,7 @@ export const EN: Record<string, string> = {
   "+ Ajouter un compte": "+ Add an account",
   "Ajouter un compte": "Add an account",
   "Ajouter un autre compte": "Add another account",
-  "Bienvenue dans Bz Direct": "Welcome to Bz Direct",
+  "Bienvenue dans BZ Connect": "Welcome to BZ Connect",
   "Choisis comment te connecter à ton poste.": "Choose how to connect to your line.",
   "Connecte-toi à ton poste.": "Sign in to your line.",
   ou: "or",
@@ -275,37 +279,37 @@ export const EN: Record<string, string> = {
 
   // ---- clic pour appeler
   "Clic pour appeler": "Click to call",
-  "Ouvrir les liens tel: et sip: avec Bz Direct": "Open tel: and sip: links with Bz Direct",
+  "Ouvrir les liens tel: et sip: avec BZ Connect": "Open tel: and sip: links with BZ Connect",
   "Lien d'appel non reconnu": "Call link not recognized",
-  "Utiliser Bz Direct pour les appels": "Use Bz Direct for calls",
-  "Bz Direct est l'app d'appel par défaut": "Bz Direct is the default calling app",
-  "Choisis Bz Direct puis « Toujours » pour l'utiliser à chaque fois":
-    "Choose Bz Direct, then “Always” to use it every time",
-  "Dans Applications par défaut, choisis Bz Direct pour TEL et CALLTO":
-    "In Default apps, choose Bz Direct for TEL and CALLTO",
+  "Utiliser BZ Connect pour les appels": "Use BZ Connect for calls",
+  "BZ Connect est l'app d'appel par défaut": "BZ Connect is the default calling app",
+  "Choisis BZ Connect puis « Toujours » pour l'utiliser à chaque fois":
+    "Choose BZ Connect, then “Always” to use it every time",
+  "Dans Applications par défaut, choisis BZ Connect pour TEL et CALLTO":
+    "In Default apps, choose BZ Connect for TEL and CALLTO",
   "Impossible de changer l'app d'appel par défaut": "Couldn't change the default calling app",
-  "Appeler avec Bz Direct ?": "Call with Bz Direct?",
-  "Les numéros sur lesquels tu cliques (sites web, Outlook, Teams, CRM) pourront s'ouvrir dans Bz Direct. Windows va te demander de confirmer.":
-    "Phone numbers you click (websites, Outlook, Teams, CRM) can open in Bz Direct. Windows will ask you to confirm.",
-  "Utiliser Bz Direct": "Use Bz Direct",
+  "Appeler avec BZ Connect ?": "Call with BZ Connect?",
+  "Les numéros sur lesquels tu cliques (sites web, Outlook, Teams, CRM) pourront s'ouvrir dans BZ Connect. Windows va te demander de confirmer.":
+    "Phone numbers you click (websites, Outlook, Teams, CRM) can open in BZ Connect. Windows will ask you to confirm.",
+  "Utiliser BZ Connect": "Use BZ Connect",
   "Plus tard": "Later",
-  "Choisis Bz Direct dans les applications par défaut de Windows (TEL, SIP)":
-    "Choose Bz Direct in Windows default apps (TEL, SIP)",
-  "Les liens tel:, sip: et callto: (sites web, Outlook, Teams, CRM) peuvent ouvrir Bz Direct sur cet ordinateur.":
-    "tel:, sip: and callto: links (websites, Outlook, Teams, CRM) can open Bz Direct on this computer.",
-  "Quand tu touches un numéro de téléphone (site web, courriel, Contacts), Android propose Bz Direct : choisis « Toujours » pour qu'il soit utilisé à chaque fois.":
-    "When you tap a phone number (website, email, Contacts), Android offers Bz Direct: choose “Always” to use it every time.",
-  "Sur iPhone, les liens tel: ouvrent toujours l'app Téléphone d'Apple. Les liens sip: et bzdirect: ouvrent Bz Direct.":
-    "On iPhone, tel: links always open Apple's Phone app. sip: and bzdirect: links open Bz Direct.",
-  "Ce navigateur peut ouvrir les liens tel: et sip: avec Bz Direct. Il te demandera une confirmation.":
-    "This browser can open tel: and sip: links with Bz Direct. It will ask you to confirm.",
-  "Ouvrir les liens d'appel avec Bz Direct": "Open call links with Bz Direct",
+  "Choisis BZ Connect dans les applications par défaut de Windows (TEL, SIP)":
+    "Choose BZ Connect in Windows default apps (TEL, SIP)",
+  "Les liens tel:, sip: et callto: (sites web, Outlook, Teams, CRM) peuvent ouvrir BZ Connect sur cet ordinateur.":
+    "tel:, sip: and callto: links (websites, Outlook, Teams, CRM) can open BZ Connect on this computer.",
+  "Quand tu touches un numéro de téléphone (site web, courriel, Contacts), Android propose BZ Connect : choisis « Toujours » pour qu'il soit utilisé à chaque fois.":
+    "When you tap a phone number (website, email, Contacts), Android offers BZ Connect: choose “Always” to use it every time.",
+  "Sur iPhone, les liens tel: ouvrent toujours l'app Téléphone d'Apple. Les liens sip: et bzdirect: ouvrent BZ Connect.":
+    "On iPhone, tel: links always open Apple's Phone app. sip: and bzdirect: links open BZ Connect.",
+  "Ce navigateur peut ouvrir les liens tel: et sip: avec BZ Connect. Il te demandera une confirmation.":
+    "This browser can open tel: and sip: links with BZ Connect. It will ask you to confirm.",
+  "Ouvrir les liens d'appel avec BZ Connect": "Open call links with BZ Connect",
   "Demande envoyée : accepte-la dans la barre d'adresse si elle apparaît":
     "Request sent: accept it in the address bar if it appears",
   "Ce navigateur a refusé (installe l'app ou utilise Chrome / Edge)":
     "This browser refused (install the app or use Chrome / Edge)",
-  "Ce navigateur ne permet pas d'ouvrir les liens d'appel avec une app web. Installe l'app de bureau Bz Direct.":
-    "This browser can't open call links with a web app. Install the Bz Direct desktop app.",
+  "Ce navigateur ne permet pas d'ouvrir les liens d'appel avec une app web. Installe l'app de bureau BZ Connect.":
+    "This browser can't open call links with a web app. Install the BZ Connect desktop app.",
 
   // ---- réglages : compte et méthodes
   "Nom d'utilisateur et mot de passe": "Username and password",
@@ -358,8 +362,8 @@ export const EN: Record<string, string> = {
   "Aucune passerelle push configurée pour ce compte": "No push gateway set up for this account",
   "Inclure le mot de passe": "Include the password",
   "Code QR de configuration": "Setup QR code",
-  "Scanne ce code avec l'app Bz Direct sur l'autre appareil.":
-    "Scan this code with the Bz Direct app on the other device.",
+  "Scanne ce code avec l'app BZ Connect sur l'autre appareil.":
+    "Scan this code with the BZ Connect app on the other device.",
   "Sans mot de passe : il faudra le saisir sur l'autre appareil.":
     "Without the password: it will have to be entered on the other device.",
   "⚠️ Ce code contient le mot de passe : ne le montre qu'à la bonne personne.":
@@ -487,6 +491,64 @@ export const EN: Record<string, string> = {
   "Appel rétabli": "Call restored",
   "Impossible de rétablir la voix : le PBX a refusé la renégociation":
     "Couldn't restore audio: the PBX refused the renegotiation",
+  // Compte géré
+  "Les identifiants fournis par BZ Télécom": "The credentials provided by BZ Télécom",
+  "Compte géré": "Managed account",
+  "Courriel ou nom d'utilisateur": "Email or username",
+  Entreprise: "Company",
+  "Les identifiants du courriel de bienvenue. Compte SIP direct :": "The credentials from your welcome email. Direct SIP account:",
+  "(l'entreprise n'est alors pas demandée).": "(no company needed).",
+  "Indique l'identifiant de ton entreprise (fourni par BZ Télécom)": "Enter your company ID (provided by BZ Télécom)",
+  "Identifiant d'entreprise invalide : lettres, chiffres et tirets seulement": "Invalid company ID: letters, digits and hyphens only",
+  "Vérification en deux étapes": "Two-step verification",
+  "Entre le code de ton application d'authentification.": "Enter the code from your authenticator app.",
+  "Code à 6 chiffres": "6-digit code",
+  Valider: "Verify",
+  "Ton accès au Compte géré a été retiré ou a expiré : reconnecte-toi": "Your managed account access was removed or expired: sign in again",
+  "Le service Compte géré n'est pas encore configuré dans cette version de l'app": "The managed account service is not configured in this version of the app",
+  "Identifiants invalides ou session expirée": "Invalid credentials or expired session",
+  "Accès refusé : appareil non autorisé, licence ou compte suspendu": "Access denied: device not authorized, license or account suspended",
+  "Trop d'essais : patiente une minute avant de réessayer": "Too many attempts: wait a minute and try again",
+  "Service Compte géré indisponible pour le moment": "Managed account service unavailable right now",
+  "Le serveur de comptes ne répond pas": "The account server is not responding",
+  "Impossible de joindre le serveur de comptes (réseau ou CORS)": "Can't reach the account server (network or CORS)",
+  // Touches programmables
+  "Effacer (maintenir 1,5 s pour tout effacer)": "Delete (hold 1.5 s to clear all)",
+  "Touches programmables (BLF)": "Programmable keys (BLF)",
+  "Voyants des collègues et numéros rapides à droite du clavier": "Coworkers' status lights and speed dials next to the keypad",
+  "Touches": "Keys",
+  "Touches BLF": "BLF keys",
+  "Masquer": "Hide",
+  "Masquer les touches": "Hide keys",
+  "Afficher les touches": "Show keys",
+  "Modifier les touches": "Edit keys",
+  "Touches programmables": "Programmable keys",
+  "Touches masquées": "Hidden keys",
+  "Programmer": "Set up",
+  "Touche une touche pour la programmer. Crayon à nouveau pour terminer.": "Tap a key to set it up. Tap the pencil again when done.",
+  "Contact": "Contact",
+  "Place de parking": "Parking slot",
+  "Fonction (code *)": "Feature (* code)",
+  "Type de touche": "Key type",
+  "Libellé": "Label",
+  "Place (ex. 71)": "Slot (e.g. 71)",
+  "Code (ex. *72)": "Code (e.g. *72)",
+  "Poste interne (extension du PBX)": "Internal extension (PBX)",
+  "Affiche le voyant en direct : disponible, sonne, en appel.": "Shows a live light: available, ringing, on a call.",
+  "Intercepter quand ça sonne": "Pick up when it rings",
+  "Voyant rouge quand un appel attend sur cette place ; toucher la touche le reprend.": "Red light when a call is waiting on this slot; tap the key to retrieve it.",
+  "Toucher la touche compose ce code du PBX (renvoi de nuit, ne pas déranger…).": "Tapping the key dials this PBX code (night mode, do not disturb…).",
+  "En appel, toucher la touche propose de transférer l'appel à ce poste.": "During a call, tapping the key offers to transfer the call to this extension.",
+  "Numéro externe : pas de voyant. Toucher la touche appelle ce numéro ; en appel, elle propose le transfert.": "External number: no light. Tapping the key calls this number; during a call, it offers to transfer.",
+  "Vider la touche": "Clear key",
+  "Touche vidée": "Key cleared",
+  "L'appel part directement vers ce numéro": "The call goes straight to this number",
+  "Annoncer l'appel, puis transférer": "Announce the call, then transfer",
+  "L'appel en cours est mis en attente": "The current call is put on hold",
+  "Sonne": "Ringing",
+  "En appel": "On a call",
+  "Appel parqué": "Call parked",
+  "Affichage": "View",
 };
 
 /** Textes avec une partie variable. `$1`… = parties capturées (traduites si elles sont dans EN). */
@@ -545,6 +607,8 @@ export const EN_PATTERNS: [RegExp, string | ((...m: string[]) => string)][] = [
   [/^Intercepter un appel \((.+)\)$/, "Pick up a call ($1)"],
   [/^Intercepter l'appel de (.+)$/, "Pick up $1's call"],
   [/^Place (\d+) libre$/, "Slot $1 is free"],
+  [/^Programmer la touche (\d+)$/, "Set up key $1"],
+  [/^Code (.+)$/, "Code $1"],
   [/^Place (\d+)$/, "Slot $1"],
   [/^Reprendre l'appel parqué sur la place (\d+)$/, "Retrieve the call parked on slot $1"],
   [
@@ -553,7 +617,7 @@ export const EN_PATTERNS: [RegExp, string | ((...m: string[]) => string)][] = [
   ],
   [/^Appeler la messagerie \((.+)\)$/, "Call voicemail ($1)"],
   [/^Erreur (\d+)$/, "Error $1"],
-  [/^Bz Direct est à jour \(version (.+)\)$/, "Bz Direct is up to date (version $1)"],
+  [/^BZ Connect est à jour \(version (.+)\)$/, "BZ Connect is up to date (version $1)"],
   [/^Impossible de vérifier les mises à jour : (.*)$/, "Couldn't check for updates: $1"],
   [/^Impossible d'installer la mise à jour : (.*)$/, "Couldn't install the update: $1"],
   [

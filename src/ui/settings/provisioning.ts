@@ -1,3 +1,5 @@
+import { isManaged, managedActivateSignIn, managedSync } from "./managed";
+import { parseActivationQr, type ActivationQr } from "../../services/managed";
 import { activate } from "../../app/accounts";
 import { connect } from "../../app/connection";
 import { wake } from "../../app/native";
@@ -87,8 +89,37 @@ async function applyProvisioning(source: ProvisioningSource) {
   await activate(next, "Compte configuré");
 }
 
+/** QR d'activation du Compte géré (portail BZ Connect) : confirmation, activation, connexion. */
+async function applyActivation(qr: ActivationQr) {
+  const details = el("dl", "summary");
+  const row = (k: string, v?: string) => v && details.append(el("dt", undefined, k), el("dd", undefined, v));
+  row("Type", "Compte géré");
+  row("Courriel", qr.email);
+  row("Serveur", qr.host);
+  const ok = await sheet({ title: "Activer ce Compte géré ?", body: details, ok: "Activer" });
+  if (!ok) return;
+  let next: Settings;
+  try {
+    toast("Activation du compte…", 15000);
+    next = await managedActivateSignIn(qr);
+  } catch (e) {
+    toast((e as Error).message, 8000);
+    return;
+  }
+  setAddingAccount(isComplete(settings));
+  await activate(next, "Compte géré activé");
+}
+
 /** Traite un texte lu (QR, lien, saisie). */
 export async function handleProvisioningInput(raw: string) {
+  // QR d'activation du Compte géré (avant les autres formats : c'est aussi du JSON)
+  try {
+    const qr = parseActivationQr(raw);
+    if (qr) return await applyActivation(qr);
+  } catch (e) {
+    toast((e as Error).message, 6000);
+    return;
+  }
   let source: ProvisioningSource | undefined;
   try {
     source = classifyInput(raw);
@@ -105,6 +136,7 @@ export async function handleProvisioningInput(raw: string) {
 
 /** Recharge la configuration distante (au démarrage ou à la demande), comme Linphone. */
 export async function refreshRemoteConfig(manual: boolean): Promise<boolean> {
+  if (isManaged()) return managedSync(manual);
   const url = settings.provisioningUrl;
   if (!url) return false;
   try {

@@ -654,3 +654,10 @@ html[data-theme="light"] .choice:active {
   height: 20px;
   flex: none;
 }
+
+/* Avec un compte : les façons d'ajouter un compte ne sont plus sur l'écran Réglages,
+   elles s'ouvrent dans une petite fenêtre (Comptes → + Ajouter un compte) */
+body:not(.no-account) #setup-choices > #choices-title,
+body:not(.no-account) #setup-choices > .choice {
+  display: none;
+}

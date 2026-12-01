@@ -14,10 +14,12 @@ import {
 import { stopRecording } from "../services/recorder";
 import { $, el, sheet, toast } from "../ui/dom";
 import { renderIdentity } from "../ui/identity";
+import { refreshKeys } from "../ui/keys";
 import { showView } from "../ui/navigation";
 import { renderLine } from "../ui/settings/line";
+import { applyAccountFeatures, managedSignOut } from "../ui/settings/managed";
 import { fillForm } from "../ui/settings/manual";
-import { showPanel } from "../ui/settings/panels";
+import { closeAddAccount, openAddAccount, showPanel } from "../ui/settings/panels";
 import { connect } from "./connection";
 import { wake } from "./native";
 import { addingAccount, phone, profile, setAddingAccount, setSettings, settings } from "./state";
@@ -33,9 +35,12 @@ export async function activate(next: Settings, message?: string) {
   setSettings(asNew ? { ...next, dnd: false, presence: "available", forward: emptySettings().forward } : next);
   saveSettings(settings, { asNew });
   setAddingAccount(false);
+  closeAddAccount(); // la fenêtre « Ajouter un compte » se ferme dès que le compte est enregistré
   phone.dnd = settings.dnd;
   fillForm(settings);
   renderIdentity();
+  applyAccountFeatures();
+  refreshKeys();
   if ("Notification" in window && Notification.permission === "default") void Notification.requestPermission();
   await connect();
   void wake?.registerDevice(true);
@@ -55,6 +60,8 @@ async function switchAccount(id: string) {
   phone.dnd = settings.dnd;
   fillForm(settings);
   renderIdentity();
+  applyAccountFeatures();
+  refreshKeys();
   renderLine();
   await connect();
   void wake?.registerDevice(true);
@@ -92,12 +99,8 @@ export async function accountsSheet() {
   list.append(el("p", "sheet-note", "Un seul compte est connecté à la fois : c'est lui qui reçoit les appels."));
   await sheet({ title: "Comptes", body: list, ok: "Fermer", cancel: false });
   if (action?.kind === "switch") await switchAccount(action.id);
-  else if (action?.kind === "add") {
-    showView("settings");
-    showPanel("choices");
-    $("#setup-choices").scrollIntoView({ behavior: "smooth", block: "start" });
-    toast("Choisis comment ajouter le compte");
-  }
+  // Tout l'ajout (choix de la méthode + formulaire) se fait dans une fenêtre, sans passer par Réglages
+  else if (action?.kind === "add") openAddAccount();
 }
 
 /** Déconnexion : l'app se déconnecte du PBX et oublie ce compte sur cet appareil. */
@@ -113,12 +116,15 @@ export async function logout() {
   for (const c of phone.allCalls) stopRecording(c.id);
   for (const c of phone.allCalls) await phone.hangup(c.id).catch(() => {});
   await wake?.unregisterDevice(settings); // plus de réveil par push pour ce compte
+  await managedSignOut(settings); // Compte géré : fermer la session sur le serveur
   await phone.disconnect();
   const next = clearSettings();
   setSettings(next ?? emptySettings());
   phone.dnd = settings.dnd;
   fillForm(settings);
   renderIdentity();
+  applyAccountFeatures();
+  refreshKeys();
   renderLine();
   if (next && isComplete(next)) {
     await connect();

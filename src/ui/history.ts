@@ -87,7 +87,7 @@ function historyItem(h: HistoryEntry): HTMLLIElement {
   // Clic sur la ligne : le numéro passe dans le clavier (pour le modifier avant d'appeler)
   li.addEventListener("click", () => {
     numberInput.value = h.number;
-    if (!document.body.classList.contains("is-wide")) showView("keypad");
+    showView("keypad");
     numberInput.focus();
   });
   return li;
@@ -107,10 +107,6 @@ export function renderHistory() {
   $("#history-empty").hidden = list.length > 0;
   $("#history-empty").textContent = all.length ? "Aucun appel ne correspond." : "Aucun appel pour l'instant.";
 
-  // Panneau à côté du clavier (grands écrans)
-  const side = $("#history-side");
-  side.replaceChildren(...all.slice(0, 50).map(historyItem));
-  $("#history-side-empty").hidden = all.length > 0;
 }
 
 /** Efface les appels plus vieux que le délai choisi dans Réglages (7, 14 ou 30 jours). */

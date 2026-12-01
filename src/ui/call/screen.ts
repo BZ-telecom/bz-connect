@@ -1,6 +1,7 @@
+import { logActivity } from "../../services/activity";
 import { wake } from "../../app/native";
 import { phone, settings } from "../../app/state";
-import { desktop } from "../../platform/runtime";
+import { desktop, type MiniCallState } from "../../platform/runtime";
 import { accountLabel, addHistory, isComplete, type HistoryEntry } from "../../data/settings";
 import { t } from "../../i18n/index";
 import { stopRecording } from "../../services/recorder";
@@ -12,6 +13,7 @@ import {
   stopTones,
   unlockAudio,
 } from "../../services/tones";
+import { applyModuleVisibility } from "../../modules/registry";
 import { closeWebPushNotifications } from "../../services/webpush";
 import type { CallEnd } from "../../sip/phone";
 import { buildKeypad, ensureMicrophone, numberInput } from "../dialer";
@@ -23,6 +25,7 @@ import { takePendingAnswer } from "../webpush";
 import { setSpeaker, speakerOn } from "./audio-output";
 import { closeNotification, notifyIncoming } from "./notification";
 import { renderRecording } from "./recording";
+import { setVoiceMeter } from "./voice-meter";
 
 let timer: number | undefined;
 
@@ -60,12 +63,14 @@ function renderCalls() {
   $("#dtmf-echo").textContent = c ? (dtmfDigits.get(c.id) ?? "") : "";
   if (!c) {
     $("#call-bar").hidden = true;
+    setVoiceMeter(false);
+    desktop?.setCallState?.(null);
     return;
   }
   screen.hidden = minimized;
   $("#call-bar").hidden = !minimized;
 
-  $("#call-avatar").textContent = initials(c);
+  $("#call-initials").textContent = initials(c);
   $("#call-name").textContent = displayName(c);
   $("#call-number").textContent = displayName(c) !== c.remote ? c.remote : "";
   if (phone.inConference) {
@@ -78,6 +83,8 @@ function renderCalls() {
   const active = c.state === "active";
   $("#btn-answer").hidden = !ringingIn;
   $("#incall-controls").hidden = !active;
+  // Égaliseur de voix : appel en cours, pas en attente (il anime aussi la mini-fenêtre de bureau)
+  setVoiceMeter(active && !c.held);
   $("#btn-mute").classList.toggle("on", c.muted);
   renderRecording();
   $("#btn-hold").classList.toggle("on", c.held);
@@ -144,6 +151,20 @@ function renderCalls() {
     $<HTMLButtonElement>("#transfer-finish").disabled = !active;
   }
 
+  // Mini-fenêtre flottante (app de bureau réduite) : pas pour un appel entrant qui sonne,
+  // la fenêtre principale revient déjà au premier plan dans ce cas
+  const mini: MiniCallState | null = ringingIn
+    ? null
+    : {
+        name: $("#call-name").textContent || displayName(c),
+        number: $("#call-number").textContent || "",
+        since: active ? c.startedAt : undefined,
+        muted: c.muted,
+        held: c.held,
+        canHold: !inConf,
+      };
+  desktop?.setCallState?.(mini);
+
   // Bandeau quand l'écran est réduit
   $("#call-bar-text").textContent =
     `${displayName(c)} · ${statusText(c)}` + (others.length ? ` (+${others.length})` : "");
@@ -186,9 +207,19 @@ async function answerCall(id?: string) {
 }
 
 export function initCallScreen() {
-  phone.onCallUpdate = () => renderCalls();
+  // Journal du support : chaque changement d'état d'un appel
+  const seen = new Map<string, string>();
+  phone.onCallUpdate = (c) => {
+    const st = `${c.state}${c.held ? " (attente)" : ""}${c.muted ? " (muet)" : ""}`;
+    if (seen.get(c.id) !== st) {
+      seen.set(c.id, st);
+      logActivity("info", "appel", `${c.direction === "in" ? "Entrant" : "Sortant"} ${c.remote}${c.remoteName ? ` (${c.remoteName})` : ""} : ${st}`);
+    }
+    renderCalls();
+  };
 
   phone.onIncoming = (c, waiting) => {
+    logActivity("info", "appel", `Appel entrant de ${c.remote}${c.remoteName ? ` (${c.remoteName})` : ""}${waiting ? " — double appel" : ""}`);
     if (waiting) {
       // Double appel : bandeau dans l'écran d'appel + bip
       minimized = false;
@@ -230,6 +261,13 @@ export function initCallScreen() {
   });
 
   phone.onCallEnded = (end: CallEnd) => {
+    const dur = end.call.startedAt ? Math.round((Date.now() - end.call.startedAt) / 1000) : 0;
+    logActivity(
+      end.answered || end.rejectedLocally ? "info" : "warn",
+      "appel",
+      `Fin d'appel ${end.call.direction === "in" ? "entrant" : "sortant"} ${end.call.remote} : ${end.answered ? `répondu, ${dur} s` : end.rejectedLocally ? "refusé" : end.call.direction === "in" ? "manqué" : "échec"}${end.reason ? ` — ${end.reason}` : ""}`,
+    );
+    seen.delete(end.call.id);
     silentRing = false;
     wake?.sipCallEnded(end.call.id, end.answered);
     closeNotification();
@@ -272,6 +310,11 @@ export function initCallScreen() {
       return;
     }
     // Plus aucun appel
+    // La mini-fenêtre de bureau et l'égaliseur s'arrêtent tout de suite
+    desktop?.setCallState?.(null);
+    setVoiceMeter(false);
+    // Droits coupés pendant l'appel : leurs boutons disparaissent maintenant
+    applyModuleVisibility();
     stopTones();
     window.clearInterval(timer);
     void setSpeaker(false);
@@ -313,6 +356,13 @@ export function initCallScreen() {
     } catch (e) {
       toast((e as Error).message);
     }
+  });
+
+  // Boutons de la mini-fenêtre flottante : mêmes actions que l'écran d'appel
+  desktop?.onMiniAction?.((a) => {
+    if (a === "mute") $("#btn-mute").click();
+    else if (a === "hold") $("#btn-hold").click();
+    else if (a === "hangup") $("#btn-decline").click();
   });
 
   $("#btn-mute").addEventListener("click", () => {

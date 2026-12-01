@@ -165,7 +165,7 @@ export function setLang(next: UiLang) {
       });
     }
   }
-  document.title = next === "en" ? "Bz Direct" : "Bz Direct";
+  document.title = next === "en" ? "BZ Connect" : "BZ Connect";
 }
 
 /** Locale pour les dates et l'ordre alphabétique. */

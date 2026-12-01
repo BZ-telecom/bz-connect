@@ -1,0 +1,11 @@
+dist/
+release/
+release-test/
+node_modules/
+android/
+ios/
+native/
+public/
+certs/
+package-lock.json
+Claude outputs/

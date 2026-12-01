@@ -16,6 +16,12 @@ contextBridge.exposeInMainWorld("bzDesktop", {
   // Chiffrement des secrets (mot de passe SIP, jeton push) par le coffre du systeme
   sealSecret: (v) => String(ipcRenderer.sendSync("bz:seal", String(v)) || ""),
   openSecret: (v) => String(ipcRenderer.sendSync("bz:open", String(v)) || ""),
+  // Compte gere : requetes au serveur de provisioning (sans CORS), voir electron/main.cjs
+  managedFetch: (url, init) => ipcRenderer.invoke("bz:managed-fetch", String(url), init ? JSON.parse(JSON.stringify(init)) : {}),
+  // Mini-fenetre d'appel flottante (app reduite), voir electron/mini-call.html
+  setCallState: (state) => ipcRenderer.send("bz:call-state", state ? JSON.parse(JSON.stringify(state)) : null),
+  miniLevels: (levels) => ipcRenderer.send("bz:mini-levels", Array.isArray(levels) ? levels.slice(0, 5).map(Number) : null),
+  onMiniAction: (cb) => ipcRenderer.on("bz:mini-action", (_e, a) => cb(String(a))),
   // Mises a jour
   checkUpdate: () => ipcRenderer.invoke("bz:update-check"),
   installUpdate: () => ipcRenderer.invoke("bz:update-install"),

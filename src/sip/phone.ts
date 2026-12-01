@@ -18,6 +18,7 @@ import {
   type Notification as SipNotification,
   type URI,
 } from "sip.js";
+import { APP_VERSION } from "../config/version";
 import { sipServerOf, type Settings } from "../data/settings";
 import { sipBridge } from "../platform/sip-bridge";
 import type { CallMedia } from "./media";
@@ -206,7 +207,7 @@ export class Phone {
       ...(settings.password ? { authorizationPassword: settings.password } : { authorizationHa1: settings.ha1 }),
       ...transport,
       logLevel: settings.debug ? "debug" : "warn",
-      userAgentString: "Bz-Direct/1.0 (SIP.js)",
+      userAgentString: `BZ-Connect/${APP_VERSION} (SIP.js)`,
       sessionDescriptionHandlerFactoryOptions: {
         iceGatheringTimeout: 1500,
         peerConnectionConfiguration: { iceServers },

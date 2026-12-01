@@ -2,12 +2,13 @@ import { addingAccount, setAddingAccount, settings } from "../../app/state";
 import { emptySettings, isComplete } from "../../data/settings";
 import { stopTones } from "../../services/tones";
 import { $ } from "../dom";
-import { TEST_SERVER, fillFormFor } from "./manual";
+import { TEST_SERVER, fillForm, fillFormFor } from "./manual";
 import { fillProfileForm } from "./profile";
 
 type Panel = "choices" | "login" | "qr" | "manual" | "profile";
 
 export function showPanel(p: Panel) {
+  closeAddAccount(); // un changement d'écran ferme la fenêtre « Ajouter un compte »
   document
     .querySelectorAll<HTMLElement>("#view-settings .panel")
     .forEach((el) => el.classList.toggle("active", el.id === (p === "choices" ? "setup-choices" : `panel-${p}`)));
@@ -31,19 +32,93 @@ export function placeLoginForm(onHome: boolean) {
   else document.querySelector("#panel-login h2")?.after(form);
 }
 
-export function initSettingsPanels() {
-  document.querySelectorAll<HTMLButtonElement>(".choice").forEach((b) =>
-    b.addEventListener("click", () => {
-      // Avec un compte déjà configuré, les 3 méthodes ajoutent un AUTRE compte
-      setAddingAccount(isComplete(settings));
-      if (addingAccount) fillFormFor({ ...emptySettings(), debug: settings.debug });
-      showPanel(b.dataset.panel as Panel);
-    }),
-  );
+/** Ouvre une méthode d'ajout de compte. Avec un compte déjà configuré, elle ajoute un AUTRE compte. */
+export function startAddAccount(panel: "login" | "qr" | "manual") {
+  setAddingAccount(isComplete(settings));
+  if (addingAccount) fillFormFor({ ...emptySettings(), debug: settings.debug });
+  showPanel(panel);
+}
 
+// ---------------------------------------------------------------------------
+// « Ajouter un autre compte » : tout le processus se fait dans une fenêtre.
+// Le panneau choisi (Compte géré, QR, manuel) est déplacé dans la fenêtre le temps de l'ajout,
+// puis remis à sa place dans Réglages à la fermeture.
+
+type AddMethod = "login" | "qr" | "manual";
+let moved: { panel: HTMLElement; parent: Node; next: Node | null } | undefined;
+
+function restorePanel() {
+  if (!moved) return;
+  moved.panel.classList.remove("active");
+  moved.parent.insertBefore(moved.panel, moved.next);
+  moved = undefined;
+}
+
+function showAddChoices() {
+  restorePanel();
+  $("#add-account-choices").hidden = false;
+  $("#add-account-title").hidden = false;
+}
+
+function showAddMethod(m: AddMethod) {
+  restorePanel();
+  const panel = $(`#panel-${m}`);
+  if (m === "login") placeLoginForm(false); // le formulaire peut être sur l'écran d'accueil
+  moved = { panel, parent: panel.parentNode!, next: panel.nextSibling };
+  $("#add-account-slot").append(panel);
+  panel.classList.add("active");
+  $("#add-account-choices").hidden = true;
+  $("#add-account-title").hidden = true;
+  $(".add-account-sheet").scrollTop = 0;
+  panel.querySelector<HTMLInputElement>("input:not([type=hidden]):not([hidden])")?.focus();
+}
+
+export const addAccountOpen = () => !$("#add-account").hidden;
+
+/** Ouvre la fenêtre « Ajouter un autre compte » (choix de la méthode). */
+export function openAddAccount() {
+  setAddingAccount(isComplete(settings));
+  if (addingAccount) fillFormFor({ ...emptySettings(), debug: settings.debug });
+  $("#toast").hidden = true;
+  showAddChoices();
+  $("#add-account").hidden = false;
+}
+
+/** Ferme la fenêtre. Sans compte ajouté, le formulaire manuel revient au compte actuel. */
+export function closeAddAccount() {
+  if (!addAccountOpen()) return;
+  restorePanel();
+  $("#add-account").hidden = true;
+  stopTones();
+  if (addingAccount) {
+    setAddingAccount(false);
+    fillForm(settings);
+  }
+}
+
+export function initSettingsPanels() {
+  document
+    .querySelectorAll<HTMLButtonElement>(".choice")
+    .forEach((b) => b.addEventListener("click", () => startAddAccount(b.dataset.panel as "login" | "qr" | "manual")));
+
+  // Dans la fenêtre, « Retour » revient au choix de la méthode ; dans Réglages, à l'écran principal
   document
     .querySelectorAll<HTMLButtonElement>("[data-back]")
-    .forEach((b) => b.addEventListener("click", () => showPanel("choices")));
+    .forEach((b) =>
+      b.addEventListener("click", () => (b.closest("#add-account") ? showAddChoices() : showPanel("choices"))),
+    );
+
+  document
+    .querySelectorAll<HTMLButtonElement>("#add-account-choices [data-add]")
+    .forEach((b) => b.addEventListener("click", () => showAddMethod(b.dataset.add as AddMethod)));
+  $("#add-account-close").addEventListener("click", closeAddAccount);
+  // Clic sur le fond assombri ou touche Échap : fermer
+  $("#add-account").addEventListener("click", (e) => {
+    if (e.target === e.currentTarget) closeAddAccount();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && addAccountOpen() && $("#sheet").hidden && $("#qr-scanner").hidden) closeAddAccount();
+  });
 
   document.getElementById("home-qr")?.addEventListener("click", () => showPanel("qr"));
 

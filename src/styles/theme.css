@@ -67,8 +67,7 @@ html:not([data-theme="light"]) .profile-entry {
 }
 
 @media (min-width: 1024px) {
-  html:not([data-theme="light"]) .dialer,
-  html:not([data-theme="light"]) .recents-pane {
+  html:not([data-theme="light"]) .dialer {
     background: var(--surface);
     border-color: var(--surface-line);
     backdrop-filter: blur(18px);

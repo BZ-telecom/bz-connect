@@ -1,0 +1,49 @@
+      <!-- Lecteur de code QR -->
+      <div id="qr-scanner" class="scanner" hidden>
+        <video id="qr-video" playsinline muted></video>
+        <div class="scan-frame"></div>
+        <p class="scan-hint">Place le code QR de configuration dans le cadre</p>
+        <button id="qr-cancel" class="secondary" type="button">Annuler</button>
+      </div>
+
+      <!-- Fenêtre « Profil et sonneries » (le formulaire y est déplacé au démarrage) -->
+      <div id="profile-modal" class="sheet-backdrop" hidden>
+        <div class="sheet profile-sheet" role="dialog" aria-modal="true" aria-label="Profil et sonneries">
+          <button id="profile-close" class="sheet-close" type="button" aria-label="Fermer">✕</button>
+        </div>
+      </div>
+
+      <!-- Fenêtre modale (confirmation, affichage du QR) -->
+      <!-- Ajouter un autre compte : tout le processus se fait dans cette fenêtre -->
+      <div id="add-account" class="sheet-backdrop" hidden>
+        <div class="sheet add-account-sheet" role="dialog" aria-modal="true" aria-labelledby="add-account-title">
+          <button id="add-account-close" class="sheet-close" type="button" aria-label="Fermer">✕</button>
+          <h3 id="add-account-title">Ajouter un autre compte</h3>
+          <div id="add-account-choices" class="status-list">
+            <button class="status-opt" type="button" data-add="login">
+              <span><strong>Compte géré</strong><small>Les identifiants fournis par BZ Télécom</small></span>
+            </button>
+            <button class="status-opt" type="button" data-add="qr">
+              <span><strong>Scanner un code QR</strong><small>Le code reçu par courriel ou affiché sur un autre appareil</small></span>
+            </button>
+            <button class="status-opt" type="button" data-add="manual">
+              <span><strong>Configuration manuelle (SIP)</strong><small>Serveur, extension, WebSocket… pour les techniciens</small></span>
+            </button>
+          </div>
+          <div id="add-account-slot"></div>
+        </div>
+      </div>
+
+      <div id="sheet" class="sheet-backdrop" hidden>
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+          <h3 id="sheet-title"></h3>
+          <div id="sheet-body"></div>
+          <div class="row end">
+            <button id="sheet-cancel" class="secondary" type="button">Annuler</button>
+            <button id="sheet-ok" class="primary" type="button">OK</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="toast" class="toast" hidden></div>
+      <audio id="remote-audio" autoplay playsinline></audio>

@@ -1,9 +1,17 @@
 import { lastRegDetail } from "../app/connection";
 import { phone, settings } from "../app/state";
 import { APP_VERSION } from "../config/version";
+import { featureSource } from "../modules/features";
+import { moduleStates } from "../modules/registry";
 import { desktop, isNative, platform } from "../platform/runtime";
 import { clearCrashes, crashReportText, listCrashes } from "../services/crash";
 import { $, el, sheet, toast } from "./dom";
+
+const offModules = () =>
+  moduleStates()
+    .filter((m) => !m.enabled)
+    .map((m) => m.id)
+    .join(", ");
 
 export function initDiagnostics() {
   $("#open-diag").addEventListener("click", async () => {
@@ -45,9 +53,10 @@ export function initDiagnostics() {
     const copy = await sheet({ title: "Diagnostic", body, ok: "Copier le rapport", cancel: "Fermer" });
     if (!copy) return;
     const text = crashReportText(
-      `Bz Direct ${APP_VERSION} — ${navigator.userAgent}
+      `BZ Connect ${APP_VERSION} — ${navigator.userAgent}
 Compte : ${settings.username}@${settings.domain} — état : ${phone.regState} ${lastRegDetail}
-Voyants : ${[...phone.blfStatus].map(([k, v]) => `${k}=${v}`).join(" ; ") || "aucun"}`,
+Voyants : ${[...phone.blfStatus].map(([k, v]) => `${k}=${v}`).join(" ; ") || "aucun"}
+Modules coupés (droits ${featureSource()}) : ${offModules() || "aucun"}`,
     );
     try {
       await navigator.clipboard.writeText(text);

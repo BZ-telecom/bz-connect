@@ -1,10 +1,10 @@
-// App de bureau Bz Direct (BZ Telecom) (Windows / Mac / Linux)  Electron.
+// App de bureau BZ Connect (BZ Telecom) (Windows / Mac / Linux)  Electron.
 // Charge l'app web compilee (dist/) via un protocole securise  app://  et ajoute :
 //  - icone dans la barre des taches : fermer la fenetre ne coupe pas le telephone (reste joignable)
 //  - lancement au demarrage de l'ordinateur (menu de l'icone)
 //  - fenetre ramenee au premier plan quand un appel arrive
 //  - pas de mise en veille du JavaScript en arriere-plan (connexion SIP maintenue)
-const { app, BrowserWindow, Menu, Tray, ipcMain, nativeImage, net, protocol, safeStorage, session, shell } = require("electron");
+const { app, BrowserWindow, Menu, Tray, ipcMain, nativeImage, net, protocol, safeStorage, screen, session, shell } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
@@ -35,6 +35,10 @@ protocol.registerSchemesAsPrivileged([
 // Auto-test du mode SIP (developpement uniquement) : profil temporaire, voir tests/sip-selftest.cjs
 const SELFTEST = !app.isPackaged && process.env.BZ_SIP_SELFTEST === "1";
 if (SELFTEST) app.setPath("userData", path.join(require("node:os").tmpdir(), "bz-direct-selftest"));
+// Donnees de l'app (comptes, mot de passe chiffre, historique, journal SIP) : on garde le
+// dossier de l'ancien nom « Bz Direct ». Sans cette ligne, le renommage en BZ Connect
+// ferait repartir chaque utilisateur de zero (dossier %APPDATA%\BZ Connect vide).
+else app.setPath("userData", path.join(app.getPath("appData"), "Bz Direct"));
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
@@ -78,7 +82,7 @@ function createWindow() {
     height: 800,
     minWidth: 360,
     minHeight: 560,
-    title: "Bz Direct",
+    title: "BZ Connect",
     icon: ICON,
     backgroundColor: "#0b0b0d",
     autoHideMenuBar: true,
@@ -103,6 +107,8 @@ function createWindow() {
       pendingDial = undefined;
     }
   });
+  // Mini-fenetre d'appel : seulement quand la fenetre principale est reduite (ou cachee)
+  for (const ev of ["minimize", "restore", "show", "hide"]) win.on(ev, updateMini);
   // Fermer la fenetre = la cacher dans la barre des taches (les appels sonnent toujours)
   win.on("close", (e) => {
     if (quitting) return;
@@ -129,7 +135,7 @@ function setStartup(on) {
 function rebuildTrayMenu() {
   tray?.setContextMenu(
     Menu.buildFromTemplate([
-      { label: L("Ouvrir Bz Direct", "Open Bz Direct"), click: show },
+      { label: L("Ouvrir BZ Connect", "Open BZ Connect"), click: show },
       {
         label: L("Lancer au demarrage de l'ordinateur", "Start when the computer starts"),
         type: "checkbox",
@@ -150,18 +156,43 @@ function rebuildTrayMenu() {
 
 function createTray() {
   tray = new Tray(nativeImage.createFromPath(ICON).resize({ width: 16, height: 16 }));
-  tray.setToolTip("Bz Direct");
+  tray.setToolTip("BZ Connect");
   rebuildTrayMenu();
   tray.on("click", show);
 }
 
+// Meme politique que src/platform/security.ts (a garder identiques), plus frame-ancestors
+// qui ne fonctionne qu'en en-tete HTTP : l'app ne peut pas etre affichee dans un cadre.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "media-src 'self' blob: mediastream:",
+  "font-src 'self' data:",
+  "connect-src 'self' https: wss:",
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 app.whenReady().then(() => {
   // Fichiers de l'app servis depuis dist/ (contexte securise : micro, stockage, notifications)
-  protocol.handle("app", (request) => {
+  protocol.handle("app", async (request) => {
     const { pathname } = new URL(request.url);
     const file = path.normalize(path.join(DIST, decodeURIComponent(pathname)));
     if (!file.startsWith(DIST)) return new Response("Interdit", { status: 403 });
-    return net.fetch(pathToFileURL(file).toString());
+    const res = await net.fetch(pathToFileURL(file).toString());
+    if (!file.endsWith(".html")) return res;
+    // Pages : politique de securite (CSP) en en-tete, active avant meme le chargement du JavaScript
+    const headers = new Headers(res.headers);
+    headers.set("Content-Type", "text/html; charset=utf-8");
+    headers.set("Content-Security-Policy", CSP);
+    headers.set("X-Content-Type-Options", "nosniff");
+    return new Response(res.body, { status: res.status, headers });
   });
 
   const allowed = new Set(["media", "notifications", "clipboard-sanitized-write", "speaker-selection"]);
@@ -173,7 +204,7 @@ app.whenReady().then(() => {
 
   app.setAppUserModelId("ca.bztelecom.phone"); // notifications Windows au nom de l'app
   registerCallSchemes(); // l'app apparait dans la liste « Ouvrir avec » des liens tel: / sip:
-  // Windows : Bz Direct declare comme application d'appel (propose par Windows, voir win-call-app.cjs)
+  // Windows : BZ Connect declare comme application d'appel (propose par Windows, voir win-call-app.cjs)
   if (process.platform === "win32" && app.isPackaged) void winCallApp.registerCapabilities(process.execPath);
   createWindow();
   if (SELFTEST) require("../tests/sip-selftest.cjs")(win, app);
@@ -194,7 +225,7 @@ app.on("window-all-closed", () => {
 });
 
 // ---- Mises a jour (electron-updater) : fichiers publies par « npm run desktop:win » dans release/
-// (Bz-Direct-Setup-x.y.z.exe + latest.yml) a deposer a l'adresse « publish » de package.json.
+// (BZ-Connect-Setup-x.y.z.exe + latest.yml) a deposer a l'adresse « publish » de package.json.
 let autoUpdater;
 try {
   ({ autoUpdater } = require("electron-updater"));
@@ -252,6 +283,8 @@ ipcMain.on("bz:open", (e, value) => {
 // Messages de l'app (preload.cjs)
 // Theme de l'app : couleurs des boutons Windows de la barre de titre
 ipcMain.on("bz:theme", (_e, theme) => {
+  miniTheme = theme === "light" ? "light" : "dark";
+  sendMini();
   if (!win || process.platform === "darwin") return;
   const light = theme === "light";
   try {
@@ -263,6 +296,32 @@ ipcMain.on("bz:theme", (_e, theme) => {
 });
 
 // Reglages : lancement au demarrage
+// Compte gere : appels au serveur de provisioning BZ Connect depuis le processus principal.
+// Le serveur ne renvoie pas d'en-tetes CORS ; une page app:// ne peut donc pas l'appeler directement.
+// Limite : HTTPS seulement, chemins /api/v1/ seulement, en-tetes et taille bornes.
+ipcMain.handle("bz:managed-fetch", async (e, url, init) => {
+  if (!fromApp(e)) throw new Error("refuse");
+  const u = new URL(String(url));
+  if (u.protocol !== "https:" || u.username || u.password || !u.pathname.includes("/api/v1/")) throw new Error("Adresse refusee");
+  const o = init && typeof init === "object" ? init : {};
+  const method = o.method === "POST" ? "POST" : "GET";
+  const headers = {};
+  for (const k of ["Accept", "Content-Type", "Authorization"]) {
+    const v = o.headers?.[k];
+    if (typeof v === "string" && v.length < 4096) headers[k] = v;
+  }
+  const body = typeof o.body === "string" && o.body.length < 65536 ? o.body : undefined;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15000);
+  try {
+    const res = await net.fetch(u.href, { method, headers, body, cache: "no-store", credentials: "omit", signal: ctrl.signal });
+    const text = await res.text();
+    return { status: res.status, body: text.slice(0, 512 * 1024) };
+  } finally {
+    clearTimeout(timer);
+  }
+});
+
 ipcMain.handle("bz:startup-get", () => startupEnabled());
 ipcMain.handle("bz:startup-set", (e, on) => (fromApp(e) ? setStartup(!!on) : startupEnabled()));
 
@@ -273,19 +332,21 @@ ipcMain.handle("bz:support-report", async (e, text) => {
   if (!fromApp(e)) throw new Error("Origine refusee");
   const d = new Date();
   const pad = (n) => String(n).padStart(2, "0");
-  const name = `Bz-Direct-diagnostic-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.txt`;
+  const name = `BZ-Connect-diagnostic-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.txt`;
   const file = path.join(app.getPath("downloads"), name);
   const os = require("node:os");
+  const trace = recentSipTrace();
   fs.writeFileSync(
     file,
-    `${String(text || "")}\n\nSysteme : ${process.platform} ${os.release()} · Electron ${process.versions.electron}\n`,
+    `${String(text || "")}\n\nSysteme : ${process.platform} ${os.release()} · Electron ${process.versions.electron}\n` +
+      `\n==== Messages SIP (48 dernieres heures, SIP classique) ====\n${trace || "Aucun message SIP enregistre."}\n`,
     "utf8",
   );
   shell.showItemInFolder(file);
   return name;
 });
 
-// « Utiliser Bz Direct pour les appels »
+// « Utiliser BZ Connect pour les appels »
 // Retour : "default" (deja l'app par defaut), "picker" (choix de Windows affiche),
 // "settings" (Parametres ouverts) ou "failed"
 const winHandle = () => {
@@ -303,6 +364,107 @@ ipcMain.handle("bz:is-default-call-app", async () =>
   process.platform === "win32" && app.isPackaged ? winCallApp.isDefault() : app.isDefaultProtocolClient("tel"),
 );
 
+// ------------------------------------------------------------------ Mini-fenetre d'appel
+// Petite fenetre toujours au premier plan, affichee pendant un appel quand BZ Connect est reduit :
+// nom, duree, Muet, Attente, Raccrocher et Afficher (ramene la fenetre). Voir mini-call.html.
+let mini;
+let callState = null; // etat envoye par l'app (src/ui/call/screen.ts), null = aucun appel
+let miniTheme = "dark"; // theme de l'app (bz:theme) : la mini-fenetre le suit
+let miniPos; // position choisie par l'utilisateur (deplacement a la souris), gardee pour la session
+
+const miniWanted = () => !!callState && !!win && (win.isMinimized() || !win.isVisible());
+
+function createMini() {
+  const W = 380;
+  const H = 76;
+  const area = screen.getPrimaryDisplay().workArea;
+  const pos = miniPos ?? { x: area.x + area.width - W - 20, y: area.y + area.height - H - 20 };
+  mini = new BrowserWindow({
+    width: W,
+    height: H,
+    x: pos.x,
+    y: pos.y,
+    frame: false,
+    resizable: false,
+    maximizable: false,
+    minimizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    show: false,
+    transparent: process.platform !== "linux",
+    backgroundColor: process.platform === "linux" ? (miniTheme === "light" ? "#ffffff" : "#141417") : "#00000000",
+    hasShadow: true,
+    title: "BZ Connect",
+    icon: ICON,
+    webPreferences: {
+      preload: path.join(__dirname, "mini-preload.cjs"),
+      contextIsolation: true,
+      sandbox: true,
+    },
+  });
+  mini.setAlwaysOnTop(true, "floating");
+  mini.setVisibleOnAllWorkspaces?.(true, { visibleOnFullScreen: true });
+  mini.loadFile(path.join(__dirname, "mini-call.html"));
+  mini.webContents.on("did-finish-load", () => sendMini());
+  mini.on("moved", () => {
+    const [x, y] = mini.getPosition();
+    miniPos = { x, y };
+  });
+  mini.on("closed", () => (mini = undefined));
+}
+
+function sendMini() {
+  if (!mini || !callState) return;
+  mini.webContents.send("bz:mini-state", {
+    ...callState,
+    theme: miniTheme,
+    labels: {
+      mute: L("Muet", "Mute"),
+      unmute: L("Reactiver le micro", "Unmute"),
+      hold: L("Attente", "Hold"),
+      resume: L("Reprendre", "Resume"),
+      hangup: L("Raccrocher", "Hang up"),
+      show: L("Afficher BZ Connect", "Show BZ Connect"),
+      calling: L("Appel en cours...", "Calling..."),
+      onHold: L("En attente", "On hold"),
+    },
+  });
+}
+
+function updateMini() {
+  if (!miniWanted()) {
+    if (mini && !mini.isDestroyed()) mini.hide();
+    return;
+  }
+  if (!mini || mini.isDestroyed()) createMini();
+  sendMini();
+  if (!mini.isVisible()) {
+    if (mini.webContents.isLoading()) mini.once("ready-to-show", () => miniWanted() && mini?.showInactive());
+    else mini.showInactive(); // sans voler le focus du logiciel en cours
+  }
+}
+
+ipcMain.on("bz:call-state", (e, state) => {
+  if (!fromApp(e)) return;
+  callState = state && typeof state === "object" ? state : null;
+  updateMini();
+});
+
+// Egaliseur de voix : hauteurs des barres envoyees par l'app (seulement quand elle est reduite)
+ipcMain.on("bz:mini-levels", (e, levels) => {
+  if (!fromApp(e) || !mini || mini.isDestroyed() || !mini.isVisible()) return;
+  mini.webContents.send("bz:mini-levels", Array.isArray(levels) ? levels.slice(0, 5).map(Number) : null);
+});
+
+// Boutons de la mini-fenetre
+ipcMain.on("bz:mini-action", (e, action) => {
+  if (!mini || e.sender !== mini.webContents) return;
+  const a = String(action);
+  if (a === "show") show();
+  else if (["mute", "hold", "hangup"].includes(a)) win?.webContents.send("bz:mini-action", a);
+});
+
 ipcMain.on("bz:show", () => {
   show();
   win?.flashFrame(true);
@@ -311,7 +473,7 @@ ipcMain.on("bz:badge", (_e, n) => {
   const count = Number(n) || 0;
   app.setBadgeCount?.(count); // Mac / Linux : pastille sur l'icone
   if (process.platform === "win32" && count > 0 && !win?.isFocused()) win?.flashFrame(true);
-  tray?.setToolTip(count > 0 ? L(`Bz Direct - ${count} appel(s) manque(s)`, `Bz Direct - ${count} missed call(s)`) : "Bz Direct");
+  tray?.setToolTip(count > 0 ? L(`BZ Connect - ${count} appel(s) manque(s)`, `BZ Connect - ${count} missed call(s)`) : "BZ Connect");
 });
 
 // ------------------------------------------------------------------ SIP classique (UDP)
@@ -326,8 +488,55 @@ const sipLink = new SipUdpLink({
   onTrace: (line) => traceSip(line),
 });
 
-// Journal des messages SIP (%APPDATA%\Bz Direct\sip-trace.log), remis a zero au-dela de 2 Mo
+// Journal des messages SIP (%APPDATA%\Bz Direct\sip-trace.log, dossier de l'ancien nom), remis a zero au-dela de 2 Mo
+// et vide de tout message de plus de 48 heures (au demarrage, puis toutes les heures).
+const TRACE_WINDOW_MS = 48 * 3600 * 1000;
 let sipTracePath;
+const tracePaths = () => {
+  sipTracePath ??= path.join(app.getPath("userData"), "sip-trace.log");
+  return [sipTracePath + ".old", sipTracePath];
+};
+/** Blocs « --- <date ISO> … » de moins de 48 heures */
+function recentTraceBlocks(text) {
+  const limit = Date.now() - TRACE_WINDOW_MS;
+  return text
+    .split(/(?=^--- \d{4}-\d{2}-\d{2}T)/m)
+    .filter((b) => {
+      const m = b.match(/^--- (\S+)/);
+      const t = m ? Date.parse(m[1]) : NaN;
+      return Number.isFinite(t) && t >= limit;
+    });
+}
+function pruneSipTrace() {
+  for (const p of tracePaths()) {
+    try {
+      if (!fs.existsSync(p)) continue;
+      const kept = recentTraceBlocks(fs.readFileSync(p, "utf8"));
+      if (kept.length) fs.writeFileSync(p, kept.join(""), "utf8");
+      else fs.unlinkSync(p);
+    } catch {
+      /* journal facultatif */
+    }
+  }
+}
+/** Messages SIP des 48 dernieres heures pour le rapport au support (3 Mo au plus, les plus recents) */
+function recentSipTrace() {
+  pruneSipTrace();
+  let text = "";
+  for (const p of tracePaths()) {
+    try {
+      if (fs.existsSync(p)) text += fs.readFileSync(p, "utf8");
+    } catch {
+      /* ignore */
+    }
+  }
+  const MAX = 3 * 1024 * 1024;
+  return text.length > MAX ? "[...debut tronque...]\n" + text.slice(text.length - MAX) : text.trimEnd();
+}
+app.whenReady().then(() => {
+  pruneSipTrace();
+  setInterval(pruneSipTrace, 3600 * 1000);
+});
 function traceSip(line) {
   try {
     sipTracePath ??= path.join(app.getPath("userData"), "sip-trace.log");

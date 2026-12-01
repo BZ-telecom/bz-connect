@@ -1,13 +1,11 @@
 import { logout } from "../../app/accounts";
-import { myName, profile, setAddingAccount, settings } from "../../app/state";
+import { myName, profile, settings } from "../../app/state";
 import { isNative } from "../../platform/runtime";
 import { paintAvatar } from "../../data/profile";
 import { isComplete } from "../../data/settings";
 import { linkBase, makeInlineLink } from "../../services/provisioning";
 import { qrDataUrl } from "../../services/qr";
 import { $, el, sheet, toast } from "../dom";
-import { fillForm } from "./manual";
-import { showPanel } from "./panels";
 
 /** Carte « Mon compte » + titre des choix selon qu'un compte existe déjà. */
 export function renderAccount() {
@@ -20,7 +18,6 @@ export function renderAccount() {
   $("#acc-name").textContent = name;
   $("#acc-sip").textContent = `${settings.username}@${settings.domain}`;
   $("#acc-badge").hidden = !settings.locked;
-  $<HTMLButtonElement>("#acc-edit").hidden = settings.locked;
   $("#refresh-prov").hidden = !settings.provisioningUrl;
   let src = "";
   if (settings.provisioningUrl) {
@@ -34,12 +31,6 @@ export function renderAccount() {
 }
 
 export function initAccountCard() {
-  $("#acc-edit").addEventListener("click", () => {
-    setAddingAccount(false);
-    fillForm(settings);
-    showPanel("manual");
-  });
-
   $("#reset-account").addEventListener("click", () => void logout());
 
   // Code QR du compte, pour configurer un autre appareil
@@ -59,7 +50,7 @@ export function initAccountCard() {
         : makeInlineLink(settings, withPass, linkBase(isNative));
       img.src = await qrDataUrl(text);
       note.textContent = settings.provisioningUrl
-        ? "Scanne ce code avec l'app Bz Direct sur l'autre appareil."
+        ? "Scanne ce code avec l'app BZ Connect sur l'autre appareil."
         : withPass
           ? "⚠️ Ce code contient le mot de passe : ne le montre qu'à la bonne personne."
           : "Sans mot de passe : il faudra le saisir sur l'autre appareil.";

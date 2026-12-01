@@ -67,7 +67,7 @@ export async function recordingSheet(id: string) {
 }
 
 // Le bouton « Enregistrer » a été retiré de l'écran d'appel. Les enregistrements déjà
-// faits restent consultables depuis Récents (recordingSheet).
+// faits restent consultables depuis Historique (recordingSheet).
 export function initRecording() {
   window.setInterval(() => phone.call && renderRecording(), 1000);
 }

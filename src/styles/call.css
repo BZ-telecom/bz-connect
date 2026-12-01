@@ -480,3 +480,51 @@ html[data-theme="light"] .ctl:not(.on) svg {
     height: 60px;
   }
 }
+
+/* Commandes : rangées centrées (la dernière rangée, ex. « Ajouter » seul, reste au milieu) */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.controls > .ctl {
+  flex: 0 0 calc((100% - 20px) / 3); /* 3 par rangée, 10 px entre les colonnes */
+  min-width: 0;
+}
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 1023px) {
+  .controls {
+    width: 300px;
+  }
+}
+
+/* Égaliseur de voix dans le rond de l'appel (barres blanches qui suivent la voix reçue) */
+#call-avatar {
+  position: relative;
+}
+#call-avatar .voice-eq {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  width: 52%;
+  height: 46%;
+}
+#call-avatar .voice-eq i {
+  width: 13%;
+  height: 100%;
+  border-radius: 99px;
+  background: #fff;
+  transform: scaleY(0.18);
+  transform-origin: center;
+  transition: transform 70ms linear;
+}
+#call-avatar.eq-on #call-initials {
+  display: none;
+}
+#call-avatar.eq-on .voice-eq {
+  display: flex;
+}
+@media (prefers-reduced-motion: reduce) {
+  #call-avatar .voice-eq i {
+    transition: none;
+  }
+}

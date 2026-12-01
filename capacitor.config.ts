@@ -3,7 +3,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 const config: CapacitorConfig = {
   // À remplacer par ton identifiant (doit correspondre à l'App ID Apple et au package Android)
   appId: "ca.bztelecom.phone",
-  appName: "Bz Direct",
+  appName: "BZ Connect",
   webDir: "dist",
   ios: {
     // Le son continue quand l'écran se verrouille pendant un appel (avec UIBackgroundModes=audio)

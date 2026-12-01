@@ -1,44 +1,35 @@
 import "./styles/index.css";
-import { connect, initConnection } from "./app/connection";
+import { connect } from "./app/connection";
 import { hasProvisioning, setupNative } from "./app/native";
 import { phone, settings } from "./app/state";
 import { APP_VERSION } from "./config/version";
 import { isComplete } from "./data/settings";
+import { MODULES } from "./modules/index";
+import { startModules } from "./modules/registry";
 import { capacitor, desktop, isNative, platform } from "./platform/runtime";
 import { applyContentSecurityPolicy } from "./platform/security";
 import { nativeLastCrash } from "./platform/wake";
+import { initActivityLog, logActivity } from "./services/activity";
 import { initCrashReporting, recordCrash } from "./services/crash";
 import { unlockAudio } from "./services/tones";
 import { listenWebCallPush } from "./services/webpush";
-import { initAudioOutput } from "./ui/call/audio-output";
-import { initRecording } from "./ui/call/recording";
-import { initCallScreen } from "./ui/call/screen";
-import { initTransfer } from "./ui/call/transfer";
-import { handleDialLink, initClickToCall } from "./ui/click-to-call";
-import { initContacts } from "./ui/contacts";
-import { initDiagnostics } from "./ui/diagnostics";
-import { initDialer } from "./ui/dialer";
+import { handleDialLink } from "./ui/click-to-call";
 import { $ } from "./ui/dom";
-import { initHistory, renderHistory } from "./ui/history";
+import { renderHistory } from "./ui/history";
 import { renderIdentity } from "./ui/identity";
-import { initContactImport } from "./ui/import-contacts";
-import { initNavigation, showView } from "./ui/navigation";
-import { allBlfTargets, initParking } from "./ui/parking";
-import { initAccountCard } from "./ui/settings/account-card";
+import { showView } from "./ui/navigation";
+import { allBlfTargets } from "./ui/parking";
 import { renderLine } from "./ui/settings/line";
-import { initLoginForm } from "./ui/settings/login";
-import { fillForm, initManualForm } from "./ui/settings/manual";
-import { initSettingsPanels } from "./ui/settings/panels";
-import { initSettingsExtras } from "./ui/settings/extras";
+import { fillForm } from "./ui/settings/manual";
 import { applyLang, applyTheme, initPreferences } from "./ui/settings/preferences";
-import { initProfile } from "./ui/settings/profile";
-import { handleProvisioningInput, initProvisioning, refreshRemoteConfig } from "./ui/settings/provisioning";
-import { initUpdates } from "./ui/settings/updates";
+import { handleProvisioningInput, refreshRemoteConfig } from "./ui/settings/provisioning";
 import { initTitlebar } from "./ui/titlebar";
-import { initVoicemail } from "./ui/voicemail";
-import { initWebPush, onWebCallPush, renderWebPushButton } from "./ui/webpush";
+import { onWebCallPush, renderWebPushButton } from "./ui/webpush";
 
 applyContentSecurityPolicy();
+// Journal d'activité (48 h) pour le rapport au support : avant tout le reste, pour tout capter
+initActivityLog();
+logActivity("info", "app", `BZ Connect ${APP_VERSION}`);
 
 // Clé de l'ancien bouton « Se connecter / Déconnecter », remplacé par DND
 try {
@@ -64,29 +55,8 @@ initCrashReporting(() =>
     : undefined,
 );
 
-initNavigation();
-initDialer();
-initConnection();
-initCallScreen();
-initTransfer();
-initAudioOutput();
-initHistory();
-initSettingsExtras();
-initContacts();
-initParking();
-initVoicemail();
-initDiagnostics();
-initWebPush();
-initSettingsPanels();
-initLoginForm();
-initManualForm();
-initProfile();
-initAccountCard();
-initProvisioning();
-initRecording();
-initClickToCall();
-initContactImport();
-initUpdates();
+// Écrans et fonctions : voir src/modules/index.ts (base et modules activables)
+startModules(MODULES, { onViewDisabled: () => showView("keypad") });
 
 applyTheme();
 applyLang();
@@ -95,13 +65,24 @@ renderLine();
 window.addEventListener("beforeunload", () => void phone.disconnect());
 void start();
 
+/** « Desktop Windows », « Desktop Mac », « Android », « iPhone » ou « Web » */
+function platformLabel(): string {
+  if (desktop) {
+    const os: Record<string, string> = { win32: "Windows", darwin: "Mac", linux: "Linux" };
+    return `Desktop ${os[desktop.platform] ?? desktop.platform}`;
+  }
+  if (isNative) {
+    const p = capacitor?.getPlatform?.() ?? "";
+    return ({ android: "Android", ios: "iPhone" } as Record<string, string>)[p] ?? p;
+  }
+  return "Web";
+}
+
 async function start() {
   fillForm(settings);
   renderIdentity();
   renderHistory();
-  $("#app-info").textContent = `Version ${APP_VERSION} · ${
-    desktop ? `app de bureau ${desktop.platform}` : isNative ? `app ${capacitor?.getPlatform?.()}` : "web / PWA"
-  }`;
+  $("#app-info").textContent = `Version ${APP_VERSION} - ${platformLabel()}`;
   phone.setBlfTargets(allBlfTargets());
   listenWebCallPush((p) => void onWebCallPush(p));
 

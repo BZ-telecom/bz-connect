@@ -14,7 +14,7 @@ export function initUpdates() {
     btn.textContent = t("Recherche…");
     try {
       const r = await checkForUpdate(APP_VERSION, isNative);
-      if (r.status === "latest") toast(`Bz Direct est à jour (version ${r.current})`);
+      if (r.status === "latest") toast(`BZ Connect est à jour (version ${r.current})`);
       else if (r.status === "dev")
         toast("Version de développement : les mises à jour s'appliquent à l'app installée", 5000);
       else if (r.status === "unavailable")

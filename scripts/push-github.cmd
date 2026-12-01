@@ -1,9 +1,9 @@
 @echo off
-rem Envoie le projet sur GitHub (https://github.com/BZ-telecom/bz-direct)
+rem Envoie le projet sur GitHub (https://github.com/BZ-telecom/bz-connect)
 rem Ne pousse jamais les secrets : voir .gitignore (cles, certificats, .env).
 setlocal EnableDelayedExpansion
 cd /d "%~dp0.."
-set "REMOTE=https://github.com/BZ-telecom/bz-direct.git"
+set "REMOTE=https://github.com/BZ-telecom/bz-connect.git"
 
 rem --- Git : celui du systeme, sinon celui de GitHub Desktop
 set "GIT="
@@ -46,14 +46,17 @@ for %%S in ("%TEMP%\bz-secrets.txt") do if %%~zS gtr 0 (
   pause & exit /b 1
 )
 
-rem --- Commit
+rem --- Commit (version lue dans package.json)
+set "VER="
+for /f "tokens=2 delims=:, " %%V in ('findstr /c:"\"version\"" package.json') do if not defined VER set "VER=%%~V"
 > "%TEMP%\bz-commit.txt" (
-  echo Bz Direct 1.3.0 : softphone BZ Telecom pour FreePBX
+  echo BZ Connect !VER! : softphone BZ Telecom pour FreePBX
   echo.
-  echo Application Windows ^(Electron^), Android et iOS ^(Capacitor^) et web.
+  echo Application Windows et Mac ^(Electron^), Android et iOS ^(Capacitor^) et web.
+  echo Notes de version : README.md, section Historique des versions.
   echo.
   echo Co-Authored-By: Claude Opus 5.5 ^<noreply@anthropic.com^>
-  echo Claude-Session: https://claude.ai/code/session_019gBkmnffrVTaJ2uoN3q33j
+  echo Claude-Session: https://claude.ai/code/session_019gBkmkFWkN4k9PXXKtLGo6
 )
 "!GIT!" diff --cached --quiet || "!GIT!" commit -F "%TEMP%\bz-commit.txt" || (pause & exit /b 1)
 
@@ -64,12 +67,12 @@ echo Envoi vers %REMOTE% ...
 if errorlevel 1 (
   echo.
   echo [ERREUR] L'envoi a echoue. Causes possibles :
-  echo  - connexion GitHub refusee ^(compte sans acces a BZ-telecom/bz-direct^)
-  echo  - le depot GitHub contient deja des commits ^(README cree sur GitHub^)
+  echo  - connexion GitHub refusee ^(compte sans acces a BZ-telecom/bz-connect^)
+  echo  - le depot GitHub contient des commits absents d'ici ^(fais d'abord : git pull --rebase origin main^)
   echo Rien n'a ete ecrase sur GitHub.
 ) else (
   echo.
-  echo [OK] Projet envoye sur https://github.com/BZ-telecom/bz-direct
+  echo [OK] Projet envoye sur https://github.com/BZ-telecom/bz-connect
 )
 "!GIT!" log --oneline -1
 pause

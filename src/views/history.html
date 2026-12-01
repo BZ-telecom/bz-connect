@@ -1,0 +1,19 @@
+        <!-- Historique -->
+        <section id="view-history" class="view">
+          <div class="view-head">
+            <h2>Historique</h2>
+            <button id="clear-history" class="link" type="button">Effacer</button>
+          </div>
+          <div class="search">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <input id="history-search" type="search" placeholder="Rechercher un nom ou un numéro" autocomplete="off" />
+          </div>
+          <div class="history-filters" role="tablist">
+            <button class="chip active" data-filter="all" type="button">Tous</button>
+            <button class="chip" data-filter="missed" type="button">Manqués</button>
+            <button class="chip" data-filter="in" type="button">Reçus</button>
+            <button class="chip" data-filter="out" type="button">Composés</button>
+          </div>
+          <ul id="history" class="list"></ul>
+          <p id="history-empty" class="muted center">Aucun appel pour l'instant.</p>
+        </section>

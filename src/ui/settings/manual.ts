@@ -1,3 +1,4 @@
+import { BRAND } from "../../config/brand";
 import { activate } from "../../app/accounts";
 import { addingAccount, settings } from "../../app/state";
 import { TEST_ENV } from "../../config/test-env";
@@ -112,6 +113,8 @@ function syncTransport() {
 export const TEST_SERVER = import.meta.env.DEV ? TEST_ENV.server.trim() : "";
 
 export function initManualForm() {
+  // Interception réservée à BZ Queue
+  document.querySelectorAll<HTMLElement>(".pickup-field").forEach((l) => (l.hidden = !BRAND.callPickup));
   transportSelect.addEventListener("change", syncTransport);
   sipServerInput.addEventListener("input", () => {
     if (!domainInput.value || domainInput.value === lastAutoDomain) {

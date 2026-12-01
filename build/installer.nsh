@@ -207,7 +207,8 @@
 ; pendant une mise à jour : la nouvelle version la réécrit à son lancement.
 !macro customUnInstall
   ${ifNot} ${isUpdated}
-    DeleteRegValue HKCU "Software\RegisteredApplications" "Bz Direct"
+    DeleteRegValue HKCU "Software\RegisteredApplications" "BZ Connect"
+    DeleteRegValue HKCU "Software\RegisteredApplications" "Bz Direct" ; ancien nom
     DeleteRegKey HKCU "Software\BZ Telecom\Bz Direct"
     DeleteRegKey /ifempty HKCU "Software\BZ Telecom"
     DeleteRegKey HKCU "Software\Classes\BzDirect.Url"

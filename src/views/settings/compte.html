@@ -1,0 +1,43 @@
+          <!-- Environnement de test (npm run dev + .env.development) -->
+          <div id="test-env" class="test-env" hidden>
+            <div class="test-head">
+              <span class="test-tag">TEST</span>
+              <div>
+                <strong>Serveur Asterisk de test</strong>
+                <small id="test-server"></small>
+              </div>
+            </div>
+            <ol class="test-steps">
+              <li>
+                <span>Accepter le certificat du serveur <small>(une fois par appareil)</small></span>
+                <button id="test-cert" class="secondary" type="button">Ouvrir</button>
+              </li>
+              <li>
+                <span>Configurer une extension de test <small>(7001, 7002, 6004…)</small></span>
+                <button id="test-config" class="secondary" type="button">Configurer</button>
+              </li>
+            </ol>
+          </div>
+
+          <!-- Compte configuré -->
+          <div id="account-card" class="account-card" hidden>
+            <div class="account-head">
+              <div class="avatar small-avatar" id="acc-avatar"></div>
+              <div class="acc-id">
+                <strong id="acc-name"></strong>
+                <small id="acc-sip"></small>
+              </div>
+              <span id="acc-badge" class="badge-managed" hidden>
+                <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+                Géré
+              </span>
+            </div>
+            <p id="acc-source" class="muted small"></p>
+            <div class="acc-actions">
+              <button id="acc-profile" class="secondary" type="button">Éditer</button>
+              <button id="show-qr" class="secondary" type="button">Code QR</button>
+              <button id="refresh-prov" class="secondary" type="button" hidden>Actualiser</button>
+            </div>
+            <button id="webpush-btn" class="secondary wide" type="button" hidden>Activer les notifications d'appel sur ce navigateur</button>
+            <button id="reset-account" class="link danger only-phone" type="button">Déconnexion</button>
+          </div>

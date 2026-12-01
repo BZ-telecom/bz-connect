@@ -1,19 +1,22 @@
-// Windows : Bz Direct comme application d'appel (liens tel:, callto:, sip:)
+// Windows : BZ Connect comme application d'appel (liens tel:, callto:, sip:)
 //
 // Windows 10/11 interdit à une app de se mettre elle-même par défaut : c'est l'utilisateur
-// qui choisit, dans une fenêtre du système. Pour que Bz Direct y soit PROPOSÉ, il doit se
+// qui choisit, dans une fenêtre du système. Pour que BZ Connect y soit PROPOSÉ, il doit se
 // déclarer comme application capable d'ouvrir ces liens (« Capabilities » +
 // RegisteredApplications), comme le font Teams, Zoom ou les navigateurs. Ensuite :
 //  - proposeDefault() ouvre la fenêtre « Comment voulez-vous ouvrir ceci ? » du système
-//    avec Bz Direct dans la liste (SHOpenWithDialog) ;
-//  - en secours, la page de Bz Direct dans Paramètres > Applications par défaut.
+//    avec BZ Connect dans la liste (SHOpenWithDialog) ;
+//  - en secours, la page de BZ Connect dans Paramètres > Applications par défaut.
 // Tout est dans HKCU (pas de droits administrateur) ; nettoyé à la désinstallation
 // (build/installer.nsh).
 const { execFile } = require("node:child_process");
 
 const PROG_ID = "BzDirect.Url";
-const APP_NAME = "Bz Direct";
+const APP_NAME = "BZ Connect";
+// Chemins historiques (nom d'origine « Bz Direct ») conservés : le choix de
+// l'utilisateur pour les liens tel: est lié à PROG_ID, le changer le ferait perdre.
 const CAPS = "Software\\BZ Telecom\\Bz Direct\\Capabilities";
+const LEGACY_APP_NAME = "Bz Direct";
 const SCHEMES = ["tel", "callto", "sip"];
 
 function run(cmd, args, timeout = 15000) {
@@ -36,11 +39,11 @@ const regAdd = (key, name, value) =>
     "/f",
   ]);
 
-/** Déclare Bz Direct auprès de Windows (rapide, sans effet visible ; à chaque démarrage). */
+/** Déclare BZ Connect auprès de Windows (rapide, sans effet visible ; à chaque démarrage). */
 async function registerCapabilities(exe) {
   const icon = `"${exe}",0`;
   const steps = [
-    [`Software\\Classes\\${PROG_ID}`, null, "URL:Bz Direct"],
+    [`Software\\Classes\\${PROG_ID}`, null, "URL:BZ Connect"],
     [`Software\\Classes\\${PROG_ID}`, "URL Protocol", ""],
     [`Software\\Classes\\${PROG_ID}\\DefaultIcon`, null, icon],
     [`Software\\Classes\\${PROG_ID}\\Application`, "ApplicationName", APP_NAME],
@@ -58,10 +61,12 @@ async function registerCapabilities(exe) {
   ];
   let ok = true;
   for (const [key, name, value] of steps) ok = (await regAdd(key, name, value)).ok && ok;
+  // Ancienne entrée « Bz Direct » : sinon l'app apparaît deux fois dans les applications par défaut
+  await run("reg.exe", ["delete", "HKCU\\Software\\RegisteredApplications", "/v", LEGACY_APP_NAME, "/f"]);
   return ok;
 }
 
-/** Bz Direct est-il l'app choisie par l'utilisateur pour les liens tel: ? */
+/** BZ Connect est-il l'app choisie par l'utilisateur pour les liens tel: ? */
 async function isDefault() {
   const r = await run("reg.exe", [
     "query",
@@ -105,7 +110,7 @@ function openWithDialog(scheme, hwnd) {
 }
 
 /**
- * Propose Bz Direct comme app d'appel.
+ * Propose BZ Connect comme app d'appel.
  * "default"  : déjà l'app par défaut
  * "picker"   : la fenêtre de choix de Windows a été affichée
  * "settings" : page des applications par défaut ouverte (secours)
@@ -114,7 +119,7 @@ async function proposeDefault(exe, hwnd, openExternal) {
   await registerCapabilities(exe);
   if (await isDefault()) return "default";
   if (await openWithDialog("tel", hwnd)) return (await isDefault()) ? "default" : "picker";
-  // Windows 11 : page de Bz Direct (TEL, CALLTO, SIP) ; Windows 10 : liste générale
+  // Windows 11 : page de BZ Connect (TEL, CALLTO, SIP) ; Windows 10 : liste générale
   const page = `ms-settings:defaultapps?registeredAppUser=${encodeURIComponent(APP_NAME)}`;
   await openExternal(page).catch(() => openExternal("ms-settings:defaultapps").catch(() => {}));
   return "settings";

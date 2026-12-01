@@ -1,5 +1,6 @@
 import { settings } from "../app/state";
 import { isComplete } from "../data/settings";
+import { isViewEnabled } from "../modules/registry";
 import { renderContacts } from "./contacts";
 import { $, toast } from "./dom";
 import { clearMissedCalls, renderHistory } from "./history";
@@ -9,7 +10,7 @@ import { showPanel } from "./settings/panels";
 const PAGE_TITLES: Record<string, string> = {
   keypad: "Téléphone",
   contacts: "Contacts",
-  history: "Récents",
+  history: "Historique",
   parking: "Parking",
   settings: "Réglages",
 };
@@ -17,6 +18,8 @@ const PAGE_TITLES: Record<string, string> = {
 export function showView(name: string) {
   // Sans compte, seul l'écran de connexion existe
   if (!isComplete(settings)) name = "settings";
+  // Vue d'un module coupé (lien direct, ancien onglet mémorisé) : retour au clavier
+  else if (!isViewEnabled(name)) name = "keypad";
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${name}`));
   document
     .querySelectorAll<HTMLButtonElement>(".tabs button")
@@ -33,7 +36,7 @@ export function showView(name: string) {
   }
 }
 
-// « is-wide » : le panneau Récents est affiché à côté du clavier
+// « is-wide » : écran large (ordinateur), utilisé par la mise en page
 const wideQuery = window.matchMedia("(min-width: 1024px)");
 
 const applyWide = () => document.body.classList.toggle("is-wide", wideQuery.matches);

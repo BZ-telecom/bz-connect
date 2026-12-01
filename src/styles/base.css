@@ -85,6 +85,10 @@ svg .fill {
 [hidden] {
   display: none !important;
 }
+/* Élément d'un module coupé par les droits (src/modules/registry.ts) */
+[data-module-off] {
+  display: none !important;
+}
 :focus-visible {
   outline: 2px solid var(--orange);
   outline-offset: 2px;

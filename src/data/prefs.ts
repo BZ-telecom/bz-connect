@@ -24,6 +24,10 @@ export interface Prefs {
   ringAlso: string;
   /** Historique des appels effacé automatiquement après ce nombre de jours */
   historyDays: HistoryDays;
+  /** Ordinateur : section des touches programmables masquée */
+  keysHidden: boolean;
+  /** Touches programmables (BLF) activées par l'utilisateur (Réglages → Mon poste) */
+  keysEnabled: boolean;
 }
 
 const KEY = "pbxphone.prefs";
@@ -34,6 +38,8 @@ export const defaultPrefs = (): Prefs => ({
   areaCode: "",
   ringAlso: "",
   historyDays: 30,
+  keysHidden: false,
+  keysEnabled: false, // désactivées par défaut : l'utilisateur les active dans Réglages → Mon poste
   audio: {
     micId: "",
     speakerId: "",
@@ -93,5 +99,7 @@ export function effectiveLang(l: Lang): "fr" | "en" {
 /** Numéro à 7 chiffres (« 666-6663 ») : on ajoute l'indicatif régional choisi (« 418 6666663 »). */
 export function withAreaCode(number: string, areaCode: string): string {
   const digits = number.replace(/[\s().\-]/g, "");
+  // +1 suivi d'un numéro nord-américain (appels reçus, liens tel:) : composer sans le +1
+  if (/^\+1\d{10}$/.test(digits)) return digits.slice(2);
   return /^\d{3}$/.test(areaCode) && /^\d{7}$/.test(digits) ? areaCode + digits : number;
 }

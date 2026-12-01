@@ -1,0 +1,16 @@
+          <!-- 1. Nom d'utilisateur + mot de passe -->
+          <div id="panel-login" class="panel">
+            <button class="back" type="button" data-back>‹ Retour</button>
+            <h2><span class="choice-num">1</span> Compte géré</h2>
+            <form id="login-form" autocomplete="off">
+              <label>Courriel ou nom d'utilisateur
+                <input name="login" required autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="marie@entreprise.ca" />
+              </label>
+              <label>Mot de passe<input name="password" type="password" required autocomplete="current-password" /></label>
+              <label id="login-company">Entreprise
+                <input name="company" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ex. bz-telecom" />
+              </label>
+              <p class="muted small">Les identifiants du courriel de bienvenue. Compte SIP direct : <b>extension@serveur</b> (l'entreprise n'est alors pas demandée).</p>
+              <button class="primary wide" type="submit">Se connecter</button>
+            </form>
+          </div>

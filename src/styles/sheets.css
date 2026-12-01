@@ -4,7 +4,7 @@
   left: 16px;
   right: 16px;
   bottom: calc(var(--safe-bottom) + 76px);
-  z-index: 20;
+  z-index: 36; /* au-dessus de la fenêtre « Ajouter un compte », sous les autres fenêtres */
   background: #f1f5f9;
   color: #0f1720;
   padding: 12px 14px;
@@ -16,7 +16,7 @@
 .scanner {
   position: absolute;
   inset: 0;
-  z-index: 30;
+  z-index: 38; /* la caméra s'ouvre par-dessus la fenêtre « Ajouter un compte » */
   background: #000;
   display: flex;
   flex-direction: column;
@@ -352,4 +352,60 @@ html[data-theme="light"] .toast {
 }
 html[data-theme="light"] .sheet-backdrop {
   background: rgba(0, 0, 0, 0.35);
+}
+
+/* Boutons du bas des fenêtres (Enregistrer, Annuler, Fermer) : un peu d'air au-dessus */
+.sheet > .row.end {
+  margin-top: 22px;
+}
+.sheet form > button[type="submit"] {
+  margin-top: 22px;
+}
+
+/* Tout bouton « Fermer » : contour rouge, fond transparent */
+.sheet button.btn-close {
+  background: transparent;
+  background-image: none;
+  color: var(--red);
+  border: 1.5px solid var(--red);
+  box-shadow: none;
+}
+.sheet button.btn-close:hover,
+.sheet button.btn-close:focus-visible {
+  background: rgba(239, 68, 68, 0.1);
+}
+
+/* Espace entre l'action principale d'une fenêtre et ses boutons du bas */
+.sheet-main-action {
+  margin-bottom: 18px;
+}
+
+/* Fenêtre « Ajouter un autre compte » : choix de la méthode puis formulaire, sans quitter l'écran */
+#add-account {
+  z-index: 35;
+}
+.add-account-sheet {
+  position: relative;
+  max-height: 92vh;
+  overflow-y: auto;
+}
+.add-account-sheet #add-account-title {
+  padding-right: 40px;
+}
+.add-account-sheet .panel {
+  margin: 0;
+}
+.add-account-sheet .panel .back {
+  padding-top: 0;
+}
+.add-account-sheet .panel h2 {
+  margin-top: 8px;
+  padding-right: 40px;
+  font-size: 18px;
+}
+@media (min-width: 600px) {
+  .add-account-sheet {
+    width: min(520px, 94vw);
+    max-height: 88vh;
+  }
 }

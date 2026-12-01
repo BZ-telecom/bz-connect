@@ -24,6 +24,18 @@ export interface SipBridge {
   onRtp(cb: (callId: string, pcm: Int16Array) => void): void;
 }
 
+/** Ce qu'affiche la mini-fenêtre d'appel flottante (electron/mini-call.html) */
+export interface MiniCallState {
+  name: string;
+  number: string;
+  /** Début de la communication (ms) ; absent tant que l'appel n'est pas pris */
+  since?: number;
+  muted: boolean;
+  held: boolean;
+  /** Le bouton Attente est disponible (pas en conférence) */
+  canHold: boolean;
+}
+
 /** Fonctions exposées par electron/preload.cjs (app de bureau uniquement). */
 export interface DesktopBridge {
   platform: string;
@@ -39,6 +51,17 @@ export interface DesktopBridge {
   /** Enregistre le diagnostic dans Téléchargements ; retourne le nom du fichier. */
   supportReport?(header: string): Promise<string>;
   checkUpdate?(): Promise<UpdateCheck>;
+  /** Compte géré : requête HTTPS au serveur de provisioning faite par Electron (pas de CORS) */
+  managedFetch?(
+    url: string,
+    init: { method?: "GET" | "POST"; headers?: Record<string, string>; body?: string },
+  ): Promise<{ status: number; body: string }>;
+  /** Mini-fenêtre d'appel (app réduite) : état de l'appel en cours, ou null s'il n'y en a pas */
+  setCallState?(state: MiniCallState | null): void;
+  /** Bouton de la mini-fenêtre : "mute", "hold" ou "hangup" (« afficher » est géré par Electron) */
+  /** Hauteurs des 5 barres de l'égaliseur (0 à 1) pour la mini-fenêtre ; null = pas de son */
+  miniLevels?(levels: number[] | null): void;
+  onMiniAction?(cb: (action: "mute" | "hold" | "hangup") => void): void;
   sip?: SipBridge;
 }
 

@@ -1,0 +1,51 @@
+          <!-- Choix de la méthode -->
+          <div id="setup-choices" class="panel active">
+            <div class="login-brand">
+              <img src="./icons/logo-bz.png" alt="BZ Télécom" />
+              <h1>Bienvenue dans BZ Connect</h1>
+              <p>Connecte-toi à ton poste.</p>
+            </div>
+            <!-- Écran de connexion (aucun compte) : le formulaire nom d'utilisateur / mot de passe
+                 est placé ici, suivi des deux autres méthodes -->
+            <div class="login-home" id="login-home">
+              <div class="login-sep"><span>ou</span></div>
+              <button id="home-qr" class="primary wide with-icon" type="button">
+                <svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8" /></svg>
+                Scanner un code QR
+              </button>
+              <button id="home-manual" class="outline-orange wide" type="button">Configuration manuelle (SIP)</button>
+            </div>
+            <h2 id="choices-title">Ajouter un compte</h2>
+            <button class="choice" data-panel="login" type="button">
+              <span class="choice-num">1</span>
+              <span class="choice-text">
+                <strong>Compte géré</strong>
+                <small>Le plus simple : les identifiants fournis par BZ Télécom</small>
+              </span>
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+            </button>
+            <button class="choice" data-panel="qr" type="button">
+              <span class="choice-num">2</span>
+              <span class="choice-text">
+                <strong>Scanner un code QR</strong>
+                <small>Le code reçu par courriel ou affiché sur un autre appareil</small>
+              </span>
+              <svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8" /></svg>
+            </button>
+            <button class="choice" data-panel="manual" type="button">
+              <span class="choice-num">3</span>
+              <span class="choice-text">
+                <strong>Configuration manuelle (SIP)</strong>
+                <small>Serveur, extension, WebSocket… pour les techniciens</small>
+              </span>
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></svg>
+            </button>
+            <button id="open-profile" class="profile-entry" type="button">
+              <span class="avatar profile-entry-avatar" id="pe-avatar"></span>
+              <span class="choice-text">
+                <strong>Profil et sonneries</strong>
+                <small id="pe-summary">Nom, photo de profil, sonnerie</small>
+              </span>
+              <span class="chev">›</span>
+            </button>
+          </div>

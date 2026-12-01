@@ -1,3 +1,4 @@
+import { logActivity } from "../services/activity";
 import { isComplete } from "../data/settings";
 import type { RegState } from "../sip/phone";
 import { $, el, sheet, toast } from "../ui/dom";
@@ -74,6 +75,7 @@ export async function connect() {
 
 export function initConnection() {
   phone.onRegState = (state, detail) => {
+    logActivity(state === "error" ? "error" : "info", "sip", `Connexion au PBX : ${state}${detail ? ` — ${detail}` : ""}`);
     const pill = $("#reg-pill");
     pill.dataset.state = state;
     renderRegText();
@@ -87,7 +89,9 @@ export function initConnection() {
   };
 
   // Retour du réseau, retour dans l'app : on réessaie tout de suite
+  window.addEventListener("offline", () => logActivity("warn", "réseau", "Connexion internet perdue"));
   window.addEventListener("online", () => {
+    logActivity("info", "réseau", "Connexion internet rétablie");
     autoRetry = 0;
     retryNow();
     phone.networkChanged(); // appel en cours : on garde l'appel sur le nouveau réseau
@@ -99,6 +103,7 @@ export function initConnection() {
   );
 
   phone.onNetwork = (st) => {
+    logActivity(st === "failed" ? "error" : "info", "réseau", `Appel et changement de réseau : ${st}`);
     if (st === "recovering") toast("Changement de réseau — l'appel est maintenu, reconnexion de la voix…", 4000);
     else if (st === "recovered") toast("Appel rétabli", 2500);
     else toast("Impossible de rétablir la voix : le PBX a refusé la renégociation", 5000);

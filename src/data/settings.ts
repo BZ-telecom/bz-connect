@@ -32,6 +32,14 @@ export interface Settings {
   presence: Presence; // statut affiché aux collègues
   forward: Forwarding; // renvois d'appel (appliqués par le PBX)
   pbxCodes: boolean; // envoyer DND / renvois / statut au PBX par codes étoile (FreePBX)
+  // Compte géré (serveur de provisioning BZ Connect, src/services/managed.ts) ; vide = compte classique
+  managedApi: string; // adresse de l'API …/api/v1
+  managedRefresh: string; // jeton de rafraîchissement (secret, à usage unique, change à chaque rotation)
+  managedTenant: string;
+  managedUser: string;
+  managedDevice: string; // identifiant d'appareil activé sur le serveur (vide = celui de l'installation)
+  managedRevision: number; // dernière révision de configuration appliquée
+  managedFeatures: string; // droits reçus (JSON), appliqués dès le démarrage
 }
 
 export type Presence = "available" | "away" | "dnd";
@@ -86,6 +94,13 @@ export const emptySettings = (): Settings => ({
   presence: "available",
   forward: emptyForwarding(),
   pbxCodes: true,
+  managedApi: "",
+  managedRefresh: "",
+  managedTenant: "",
+  managedUser: "",
+  managedDevice: "",
+  managedRevision: 0,
+  managedFeatures: "",
 });
 
 export const emptyForwarding = (): Forwarding => ({
@@ -144,7 +159,7 @@ const ACTIVE_KEY = "pbxphone.activeAccount";
 // Ailleurs (navigateur, PWA), ils restent dans le stockage de l'app : préférer le HA1.
 
 const SEALED = "enc:v1:";
-const SECRET_FIELDS = ["password", "ha1", "pushToken"] as const;
+const SECRET_FIELDS = ["password", "ha1", "pushToken", "managedRefresh"] as const;
 
 interface SecretVault {
   sealSecret?(v: string): string;

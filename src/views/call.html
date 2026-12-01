@@ -1,0 +1,109 @@
+      <!-- Bandeau « retour à l'appel » quand l'écran d'appel est réduit -->
+      <button id="call-bar" class="call-bar" type="button" hidden>
+        <span class="call-bar-dot"></span>
+        <span id="call-bar-text"></span>
+        <span class="call-bar-back">Revenir à l'appel ›</span>
+      </button>
+
+      <!-- Écran d'appel (entrant / sortant / en cours, double appel) -->
+      <div id="call-screen" class="call-screen" hidden>
+        <button id="btn-minimize" class="minimize" type="button" title="Réduire (composer un autre numéro)" aria-label="Réduire l'écran d'appel">
+          <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+
+        <!-- Autres appels (en attente) -->
+        <div id="other-calls" class="other-calls"></div>
+
+        <div class="call-top">
+          <!-- Pendant l'appel : l'égaliseur blanc bouge avec la voix de la personne -->
+          <div class="avatar" id="call-avatar">
+            <span id="call-initials"></span>
+            <span class="voice-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          </div>
+          <div class="call-name" id="call-name" data-no-i18n></div>
+          <div class="call-number" id="call-number"></div>
+          <div class="call-status" id="call-status"></div>
+          <div class="rec-indicator" id="rec-indicator" hidden><span class="rec-dot"></span><span id="rec-time">REC</span></div>
+        </div>
+
+        <!-- Double appel : un 2e appel arrive pendant la communication -->
+        <div id="waiting-call" class="waiting-call" hidden>
+          <div class="waiting-text">
+            <small>Appel en attente</small>
+            <strong id="waiting-name"></strong>
+          </div>
+          <button id="waiting-decline" class="round red small" type="button" aria-label="Refuser l'appel en attente">
+            <svg viewBox="0 0 24 24"><path class="fill" d="M12 9c-1.6 0-3.15.25-4.6.72v3.1a1 1 0 0 1-.56.9 11.5 11.5 0 0 0-2.66 1.85 1 1 0 0 1-1.41 0L.29 13.1a1 1 0 0 1 0-1.41A16.9 16.9 0 0 1 12 7a16.9 16.9 0 0 1 11.71 4.69 1 1 0 0 1 0 1.41l-2.48 2.48a1 1 0 0 1-1.41 0 11.3 11.3 0 0 0-2.66-1.85 1 1 0 0 1-.56-.9v-3.1A15 15 0 0 0 12 9z" /></svg>
+          </button>
+          <button id="waiting-answer" class="round green small" type="button" aria-label="Répondre et mettre l'appel en cours en attente">
+            <svg viewBox="0 0 24 24"><path class="fill" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" /></svg>
+          </button>
+        </div>
+
+        <div id="incall-keypad" class="keypad small-keys" hidden></div>
+        <div id="dtmf-echo" class="dtmf-echo" hidden></div>
+
+        <!-- Transfert : direct ou avec annonce -->
+        <div id="transfer-panel" class="transfer-panel" hidden>
+          <input id="transfer-number" inputmode="tel" placeholder="Transférer vers… (numéro ou poste)" autocomplete="off" />
+          <div class="row">
+            <button id="transfer-blind" class="secondary" type="button">Transférer maintenant</button>
+            <button id="transfer-consult" class="primary" type="button">Parler d'abord</button>
+          </div>
+        </div>
+        <div id="transfer-complete" class="transfer-complete" hidden>
+          <p id="transfer-complete-text"></p>
+          <div class="row">
+            <button id="transfer-cancel" class="secondary" type="button">Annuler le transfert</button>
+            <button id="transfer-finish" class="primary" type="button">Transférer l'appel</button>
+          </div>
+        </div>
+
+        <div id="incall-controls" class="controls" hidden>
+          <button id="btn-mute" class="ctl" type="button">
+            <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+            <span>Muet</span>
+          </button>
+          <button id="btn-keys" class="ctl" type="button">
+            <svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="1.6" /><circle cx="12" cy="6" r="1.6" /><circle cx="18" cy="6" r="1.6" /><circle cx="6" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18" cy="12" r="1.6" /><circle cx="6" cy="18" r="1.6" /><circle cx="12" cy="18" r="1.6" /><circle cx="18" cy="18" r="1.6" /></svg>
+            <span>Clavier</span>
+          </button>
+          <button id="btn-speaker" class="ctl" type="button" hidden>
+            <svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11" /></svg>
+            <span id="btn-speaker-label">Haut-parleur</span>
+          </button>
+          <button id="btn-hold" class="ctl" type="button">
+            <svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14" /></svg>
+            <span>Attente</span>
+          </button>
+          <button id="btn-transfer" class="ctl" type="button">
+            <svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3" /></svg>
+            <span>Transfert</span>
+          </button>
+          <button id="btn-park" class="ctl" type="button">
+            <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3" /><path d="M10 17V7h3a3 3 0 0 1 0 6h-3" /></svg>
+            <span>Parquer</span>
+          </button>
+          <button id="btn-conference" class="ctl" type="button" hidden>
+            <svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3" /><circle cx="16" cy="9" r="3" /><path d="M2.5 19a5.5 5.5 0 0 1 11 0M10.5 19a5.5 5.5 0 0 1 11 0" /></svg>
+            <span>Conférence</span>
+          </button>
+          <button id="btn-add" class="ctl" type="button">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+            <span>Ajouter</span>
+          </button>
+          <button id="btn-swap" class="ctl" type="button" hidden>
+            <svg viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3" /></svg>
+            <span>Permuter</span>
+          </button>
+        </div>
+
+        <div class="call-actions">
+          <button id="btn-decline" class="round red big" type="button" aria-label="Raccrocher">
+            <svg viewBox="0 0 24 24"><path class="fill" d="M12 9c-1.6 0-3.15.25-4.6.72v3.1a1 1 0 0 1-.56.9 11.5 11.5 0 0 0-2.66 1.85 1 1 0 0 1-1.41 0L.29 13.1a1 1 0 0 1 0-1.41A16.9 16.9 0 0 1 12 7a16.9 16.9 0 0 1 11.71 4.69 1 1 0 0 1 0 1.41l-2.48 2.48a1 1 0 0 1-1.41 0 11.3 11.3 0 0 0-2.66-1.85 1 1 0 0 1-.56-.9v-3.1A15 15 0 0 0 12 9z" /></svg>
+          </button>
+          <button id="btn-answer" class="round green big" type="button" aria-label="Répondre" hidden>
+            <svg viewBox="0 0 24 24"><path class="fill" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" /></svg>
+          </button>
+        </div>
+      </div>

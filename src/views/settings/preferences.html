@@ -1,0 +1,100 @@
+          <!-- Préférences -->
+          <div id="prefs" class="prefs">
+            <div id="line-prefs" hidden>
+              <h2>Mon poste</h2>
+              <div class="pref-list">
+                <button id="pref-status" class="pref-row only-phone" type="button">
+                  <span class="pref-icon status-dot" id="pref-status-dot" data-presence="available"></span>
+                  <span class="pref-text"><strong>Statut</strong><small id="pref-status-val">Disponible</small></span>
+                  <span class="chev">›</span>
+                </button>
+                <label class="pref-row">
+                  <span class="pref-icon"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg></span>
+                  <span class="pref-text"><strong>Ne pas déranger (DND)</strong><small>Les appels vont directement à la messagerie vocale</small></span>
+                  <input id="pref-dnd" type="checkbox" class="switch" />
+                </label>
+                <label id="pref-keys-row" class="pref-row">
+                  <span class="pref-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="5" rx="1.5" /><rect x="14" y="4" width="7" height="5" rx="1.5" /><rect x="3" y="15" width="7" height="5" rx="1.5" /><rect x="14" y="15" width="7" height="5" rx="1.5" /></svg></span>
+                  <span class="pref-text"><strong>Touches programmables (BLF)</strong><small>Voyants des collègues et numéros rapides à droite du clavier</small></span>
+                  <input id="pref-keys" type="checkbox" class="switch" />
+                </label>
+                <button id="pref-forward" class="pref-row" type="button">
+                  <span class="pref-icon"><svg viewBox="0 0 24 24"><path d="M4 12h12M12 6l6 6-6 6" /><path d="M20 5v14" /></svg></span>
+                  <span class="pref-text"><strong>Renvoi d'appel</strong><small id="pref-forward-val">Désactivé</small></span>
+                  <span class="chev">›</span>
+                </button>
+                <label class="pref-row">
+                  <span class="pref-icon"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg></span>
+                  <span class="pref-text"><strong>Indicatif régional</strong><small>Ajouté aux numéros à 7 chiffres</small></span>
+                  <input id="pref-area" class="pref-input" inputmode="numeric" maxlength="3" placeholder="418" autocomplete="off" />
+                </label>
+                <button id="pref-accounts" class="pref-row only-phone" type="button">
+                  <span class="pref-icon"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M17 8h5M19.5 5.5v5" /></svg></span>
+                  <span class="pref-text"><strong>Comptes</strong><small id="pref-accounts-val">Changer de compte, ajouter un compte</small></span>
+                  <span class="chev">›</span>
+                </button>
+              </div>
+            </div>
+            <h2>Application</h2>
+            <div class="pref-list">
+              <button id="pref-audio" class="pref-row" type="button">
+                <span class="pref-icon"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M16.5 9a4 4 0 0 1 0 6" /></svg></span>
+                <span class="pref-text"><strong>Audio</strong><small>Micro, haut-parleur, sonnerie, annulation d'écho</small></span>
+                <span class="chev">›</span>
+              </button>
+              <div id="pref-ringalso-row" class="pref-row" hidden>
+                <span class="pref-icon"><svg viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 20a2 2 0 0 0 4 0" /></svg></span>
+                <span class="pref-text"><strong>Sonner aussi sur</strong><small>Avec un casque : la sonnerie s'entend aussi sur les haut-parleurs</small></span>
+                <select id="pref-ringalso" class="pref-select"></select>
+              </div>
+              <div class="pref-row only-phone">
+                <span class="pref-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" /><path d="M12 7.5a4.5 4.5 0 0 1 0 9z" fill="currentColor" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg></span>
+                <span class="pref-text"><strong>Thème</strong></span>
+                <div class="seg" id="pref-theme" role="radiogroup" aria-label="Thème">
+                  <button type="button" data-v="dark">Sombre</button><button type="button" data-v="light">Clair</button><button type="button" data-v="auto">Auto</button>
+                </div>
+              </div>
+              <div class="pref-row">
+                <span class="pref-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg></span>
+                <span class="pref-text"><strong>Langue</strong></span>
+                <div class="seg" id="pref-lang" role="radiogroup" aria-label="Langue">
+                  <button type="button" data-v="auto">Auto</button><button type="button" data-v="fr" data-no-i18n>Français</button><button type="button" data-v="en" data-no-i18n>English</button>
+                </div>
+              </div>
+              <label id="pref-startup-row" class="pref-row" hidden>
+                <span class="pref-icon"><svg viewBox="0 0 24 24"><path d="M12 3v9" /><path d="M6.3 6.3a8 8 0 1 0 11.4 0" /></svg></span>
+                <span class="pref-text"><strong>Lancer au démarrage de l'ordinateur</strong><small>BZ Connect s'ouvre réduit, prêt à recevoir les appels</small></span>
+                <input id="pref-startup" type="checkbox" class="switch" />
+              </label>
+              <div class="pref-row">
+                <span class="pref-icon"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l3 2" /></svg></span>
+                <span class="pref-text"><strong>Historique des appels</strong><small>Effacé automatiquement après</small></span>
+                <div class="seg" id="pref-history" role="radiogroup" aria-label="Historique des appels">
+                  <button type="button" data-v="7">7 j</button><button type="button" data-v="14">14 j</button><button type="button" data-v="30">30 j</button>
+                </div>
+              </div>
+              <div class="pref-row">
+                <span class="pref-icon"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" /></svg></span>
+                <span class="pref-text"><strong>Mises à jour</strong><small id="pref-version">Version</small></span>
+                <button id="check-update" class="secondary" type="button">Rechercher</button>
+              </div>
+              <button id="pref-links" class="pref-row" type="button">
+                <span class="pref-icon"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg></span>
+                <span class="pref-text"><strong>Clic pour appeler</strong><small id="pref-links-val">Ouvrir les liens tel: et sip: avec BZ Connect</small></span>
+                <span class="chev">›</span>
+              </button>
+            </div>
+            <h2>Assistance</h2>
+            <div class="pref-list">
+              <button id="pref-help" class="pref-row only-phone" type="button">
+                <span class="pref-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6" /><circle cx="12" cy="17" r=".6" fill="currentColor" /></svg></span>
+                <span class="pref-text"><strong>Aide</strong><small>Courriel ou téléphone du support</small></span>
+                <span class="chev">›</span>
+              </button>
+              <button id="pref-report" class="pref-row" type="button">
+                <span class="pref-icon"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path d="M14 3v6h6M8 13h8M8 17h5" /></svg></span>
+                <span class="pref-text"><strong>Envoyer un rapport au support</strong><small>Diagnostic de l'app pour l'équipe de BZ Télécom</small></span>
+                <span class="chev">›</span>
+              </button>
+            </div>
+          </div>

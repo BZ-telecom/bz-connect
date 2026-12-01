@@ -12,7 +12,7 @@ export function initTitlebar() {
     const bar = document.createElement("div");
     bar.id = "titlebar";
     bar.innerHTML =
-      `<div class="tb-brand"><img src="./icons/icon-192.png" alt="" /><span>Bz <b>Direct</b></span></div>` +
+      `<div class="tb-brand"><img src="./icons/icon-192.png" alt="" /><span>BZ <b>Connect</b></span></div>` +
       `<label class="tb-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>` +
       `<input id="tb-search" type="search" autocomplete="off" spellcheck="false" aria-label="Rechercher un contact ou composer un numéro" placeholder="Rechercher un contact ou composer un numéro" /></label>` +
       `<div class="tb-right"></div>`;

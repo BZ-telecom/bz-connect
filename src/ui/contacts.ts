@@ -1,4 +1,5 @@
 import { phone, settings } from "../app/state";
+import { BRAND } from "../config/brand";
 import { allContacts, deleteContact, isExtension, saveContact, type Contact } from "../data/contacts";
 import { paintAvatar } from "../data/profile";
 import type { BlfState } from "../sip/phone";
@@ -6,6 +7,8 @@ import { numberInput, startCall } from "./dialer";
 import { $, el, sheet, toast } from "./dom";
 import { renderHistory } from "./history";
 import { showView } from "./navigation";
+import { keysActive, loadKeys, setKey, slotCount } from "../data/keys";
+import { renderKeys } from "./keys";
 import { allBlfTargets, renderParking } from "./parking";
 
 const BLF_LABEL: Record<BlfState, string> = {
@@ -47,8 +50,9 @@ function contactItem(c: Contact): HTMLLIElement {
   call.type = "button";
   call.setAttribute("aria-label", `Appeler ${c.name}`);
   call.innerHTML = `<svg viewBox="0 0 24 24"><path class="fill" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>`;
-  // Le téléphone du collègue sonne : le bouton devient « Intercepter » (** + extension)
-  const pickup = st === "ringing" && isExtension(c.number) && c.number.trim() !== settings.username;
+  // Le téléphone du collègue sonne : le bouton devient « Intercepter » (** + extension), BZ Queue seulement
+  const pickup =
+    BRAND.callPickup && st === "ringing" && isExtension(c.number) && c.number.trim() !== settings.username;
   if (pickup) {
     call.classList.remove("green");
     call.classList.add("pickup");
@@ -85,6 +89,37 @@ export async function editContact(c: Partial<Contact>) {
   blf.checked = c.blf ?? isExtension(c.number ?? "");
   blfLab.append(blf, document.createTextNode(" Voyant d'occupation (extension interne)"));
   form.append(name, number, blfLab);
+
+  // « Ajouter aux touches BLF » : seulement quand les touches programmables sont activées.
+  // Modification : la case est cochée si le contact a déjà une touche ; décocher retire la touche,
+  // changer le nom ou le numéro met la touche à jour.
+  let addKey: HTMLInputElement | undefined;
+  const keyIndex = (n: string) => (n.trim() ? loadKeys().findIndex((k) => k?.type === "contact" && k.number === n.trim()) : -1);
+  const ownKey = c.id ? keyIndex(c.number ?? "") : -1;
+  if (keysActive()) {
+    const keyLab = el("label", "check");
+    addKey = el("input");
+    addKey.type = "checkbox";
+    addKey.checked = ownKey >= 0;
+    const keyTxt = el("span", undefined, "Ajouter aux touches BLF");
+    keyLab.append(addKey, document.createTextNode(" "), keyTxt);
+    if (ownKey >= 0) keyTxt.textContent = `Dans les touches BLF (touche ${ownKey + 1})`;
+    else {
+      // Nouveau numéro déjà programmé sur une autre touche : rien à ajouter
+      let wanted = false; // choix de l'utilisateur, retrouvé si le numéro change encore
+      addKey.addEventListener("change", () => (wanted = addKey!.checked));
+      const sync = () => {
+        const i = keyIndex(number.value);
+        addKey!.disabled = i >= 0;
+        addKey!.checked = i >= 0 || wanted;
+        keyTxt.textContent = i >= 0 ? "Déjà dans les touches BLF" : "Ajouter aux touches BLF";
+      };
+      number.addEventListener("input", sync);
+      sync();
+    }
+    form.append(keyLab);
+  }
+
   if (c.id) {
     const del = el("button", "link danger", "Supprimer ce contact");
     del.type = "button";
@@ -103,8 +138,34 @@ export async function editContact(c: Partial<Contact>) {
     return;
   }
   saveContact({ id: c.id, name: name.value, number: number.value, blf: blf.checked });
-  afterContactsChanged();
-  toast("Contact enregistré");
+  let msg = "Contact enregistré";
+  if (addKey && !addKey.disabled) {
+    const internal = blf.checked;
+    const key = {
+      type: "contact" as const,
+      label: name.value.trim() || number.value.trim(),
+      number: number.value.trim(),
+      internal,
+      pickup: BRAND.callPickup && internal,
+    };
+    if (ownKey >= 0) {
+      // Contact qui avait déjà une touche : mise à jour ou retrait
+      setKey(ownKey, addKey.checked ? key : null);
+      if (!addKey.checked) msg = `Contact enregistré, touche ${ownKey + 1} libérée`;
+    } else if (addKey.checked) {
+      // Première touche libre ; le voyant suit la case « Voyant d'occupation »
+      const slots = loadKeys();
+      const free = Array.from({ length: slotCount(slots) }, (_, i) => i).find((i) => !slots[i]);
+      if (free === undefined) msg = "Contact enregistré — toutes les touches BLF sont déjà utilisées";
+      else {
+        setKey(free, key);
+        msg = `Contact enregistré et ajouté à la touche ${free + 1}`;
+      }
+    }
+  }
+  afterContactsChanged(); // met aussi à jour les voyants suivis (touches comprises)
+  renderKeys();
+  toast(msg);
 }
 
 export function afterContactsChanged() {
@@ -122,5 +183,6 @@ export function initContacts() {
   phone.onBlf = () => {
     if ($("#view-contacts").classList.contains("active")) renderContacts();
     renderParking();
+    renderKeys();
   };
 }

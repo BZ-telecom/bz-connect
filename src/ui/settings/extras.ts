@@ -69,7 +69,7 @@ function initStartup() {
   sw.addEventListener("change", async () => {
     const on = await desktop!.setStartup!(sw.checked);
     sw.checked = on;
-    toast(on ? "Bz Direct se lancera au démarrage de l'ordinateur" : "Lancement au démarrage désactivé");
+    toast(on ? "BZ Connect se lancera au démarrage de l'ordinateur" : "Lancement au démarrage désactivé");
   });
 }
 
@@ -97,7 +97,7 @@ function initHistoryDays() {
 function reportHeader(): string {
   const where = desktop ? `bureau ${desktop.platform}` : isNative ? `app ${platform}` : "web / PWA";
   return crashReportText(
-    `Bz Direct ${APP_VERSION} (${where}) — ${new Date().toLocaleString("fr-CA")}
+    `BZ Connect ${APP_VERSION} (${where}) — ${new Date().toLocaleString("fr-CA")}
 Poste : ${settings.username || "aucun"}@${settings.domain || "?"} (${settings.transport || "wss"}) — état : ${phone.regState} ${lastRegDetail}
 Voyants : ${[...phone.blfStatus].map(([k, v]) => `${k}=${v}`).join(" ; ") || "aucun"}
 ${navigator.userAgent}`,
@@ -108,7 +108,7 @@ ${navigator.userAgent}`,
 function downloadText(text: string): string {
   const d = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
-  const name = `Bz-Direct-diagnostic-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.txt`;
+  const name = `BZ-Connect-diagnostic-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.txt`;
   const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
   const a = document.createElement("a");
   a.href = url;
@@ -129,8 +129,8 @@ async function sendReport() {
   } catch {
     file = downloadText(text);
   }
-  const subject = `Diagnostic Bz Direct — poste ${settings.username || "?"}`;
-  const body = `Bonjour,\n\nVoici le diagnostic de Bz Direct (poste ${settings.username || "?"}).\nLe fichier « ${file} » est dans le dossier Téléchargements : joins-le à ce courriel.\n\nDescription du problème :\n\n`;
+  const subject = `Diagnostic BZ Connect — poste ${settings.username || "?"}`;
+  const body = `Bonjour,\n\nVoici le diagnostic de BZ Connect (poste ${settings.username || "?"}).\nLe fichier « ${file} » est dans le dossier Téléchargements : joins-le à ce courriel.\n\nDescription du problème :\n\n`;
   openExternal(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`);
   toast(`Diagnostic enregistré dans Téléchargements : joins « ${file} » au courriel`, 9000);
 }

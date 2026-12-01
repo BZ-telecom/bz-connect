@@ -1,0 +1,40 @@
+          <!-- 3. Configuration manuelle -->
+          <div id="panel-manual" class="panel">
+            <button class="back" type="button" data-back>‹ Retour</button>
+            <h2><span class="choice-num">3</span> Configuration manuelle (SIP)</h2>
+            <form id="settings-form" autocomplete="off">
+              <fieldset id="account-fields">
+                <label>Nom affiché<input name="displayName" placeholder="Marie Tremblay" /></label>
+                <label>Extension<input name="username" required inputmode="numeric" placeholder="1001" /></label>
+                <label>Mot de passe (Secret)<input name="password" type="password" autocomplete="new-password" /></label>
+                <label id="transport-row" hidden>Connexion
+                  <select name="transport">
+                    <option value="udp">SIP classique (UDP), comme Acrobits</option>
+                    <option value="wss">WebRTC (WSS)</option>
+                  </select>
+                </label>
+                <label id="sip-server-row" hidden>Serveur SIP<input name="sipServer" placeholder="sip111.bztelecom.ca:5174" autocapitalize="off" /></label>
+                <label id="domain-row">Domaine du PBX<input name="domain" required placeholder="pbx.mondomaine.com" /></label>
+                <label id="wss-row">URL WebSocket (WSS)<input name="wssUrl" required placeholder="wss://pbx.mondomaine.com:8089/ws" /></label>
+                <details>
+                  <summary>Avancé</summary>
+                  <label>Utilisateur d'authentification<input name="authUser" placeholder="(= extension)" /></label>
+                  <label>Serveur STUN<input name="stunServer" placeholder="stun:stun.l.google.com:19302" /></label>
+                  <label>Numéro de la messagerie vocale<input name="voicemailNumber" placeholder="*97" inputmode="tel" /></label>
+                  <label>Boîte vocale (messagerie visuelle) <span class="muted">ext@contexte</span><input name="voicemailBox" placeholder="7001@default" autocapitalize="off" /></label>
+                  <div class="row">
+                    <label>Parcage<input name="parkNumber" placeholder="70" inputmode="tel" /></label>
+                    <label>Places<input name="parkSlots" placeholder="71-78" /></label>
+                  </div>
+                  <div class="row">
+                    <label class="pickup-field">Interception (groupe)<input name="pickupGroup" placeholder="*8" inputmode="tel" /></label>
+                    <label class="pickup-field">Interception (poste)<input name="pickupPrefix" placeholder="**" inputmode="tel" /></label>
+                  </div>
+                  <label>Passerelle push (réveil app fermée)<input name="pushUrl" placeholder="https://192.168.2.160:8443" autocapitalize="off" /></label>
+                  <label>Jeton push<input name="pushToken" placeholder="fourni par le script du serveur" autocapitalize="off" spellcheck="false" /></label>
+                </details>
+              </fieldset>
+              <label class="check"><input type="checkbox" name="debug" /> Journal SIP dans la console</label>
+              <button id="save-btn" class="primary wide" type="submit">Enregistrer et connecter</button>
+            </form>
+          </div>

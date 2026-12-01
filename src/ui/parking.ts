@@ -1,6 +1,8 @@
 import { phone, settings } from "../app/state";
 import { blfTargets } from "../data/contacts";
+import { keyBlfTargets, keysActive } from "../data/keys";
 import { isComplete } from "../data/settings";
+import { isEnabled } from "../modules/features";
 import { startCall } from "./dialer";
 import { $, el, toast } from "./dom";
 
@@ -16,7 +18,14 @@ function parkSlots(): string[] {
 }
 
 export function allBlfTargets(): string[] {
-  return [...new Set([...blfTargets(), ...(isComplete(settings) ? parkSlots() : [])])];
+  return [
+    ...new Set([
+      ...blfTargets(),
+      ...(isComplete(settings) ? parkSlots() : []),
+      // Touches programmables : seulement si elles sont permises et activées
+      ...(keysActive() ? keyBlfTargets() : []),
+    ]),
+  ];
 }
 
 export function renderParking() {
@@ -47,6 +56,48 @@ export function renderParking() {
       return b;
     }),
   );
+}
+
+/**
+ * Places de parking juste au-dessus des touches BLF (écran Téléphone) : une pastille par place,
+ * rouge quand un appel attend. Toucher : reprendre l'appel ; en appel, parquer l'appel en cours.
+ */
+export function renderKeysParking() {
+  const box = $("#keys-park");
+  const slots = isComplete(settings) && isEnabled("parking") ? parkSlots() : [];
+  box.hidden = !slots.length;
+  if (!slots.length) return;
+  const waiting = slots.filter((n) => ["busy", "ringing"].includes(phone.blf.get(n) ?? "")).length;
+  $("#keys-park-count").textContent = `${waiting} / ${slots.length}`;
+  $("#keys-park-list").replaceChildren(
+    ...slots.map((n) => {
+      const st = phone.blf.get(n) ?? "unknown";
+      const busy = st === "busy" || st === "ringing";
+      const b = el("button", "park-chip", n);
+      b.type = "button";
+      b.dataset.state = busy ? "park" : st === "unknown" ? "unknown" : "idle";
+      b.dataset.noI18n = "";
+      b.title = busy ? `Place ${n} : appel en attente — toucher pour le reprendre` : `Place ${n} libre`;
+      b.addEventListener("click", () => void onParkChip(n, busy));
+      return b;
+    }),
+  );
+}
+
+async function onParkChip(n: string, busy: boolean) {
+  if (busy) return startCall(n); // reprendre l'appel parqué
+  const c = phone.call;
+  if (c?.state === "active") {
+    // En appel : parquer l'appel en cours (le PBX choisit la place libre)
+    try {
+      await phone.blindTransfer(settings.parkNumber || "70", c.id);
+      toast("Appel parqué");
+    } catch (e) {
+      toast((e as Error).message);
+    }
+    return;
+  }
+  toast(`Place ${n} libre`);
 }
 
 export function initParking() {

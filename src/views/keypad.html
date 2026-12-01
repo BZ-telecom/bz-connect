@@ -1,0 +1,59 @@
+        <!-- Clavier -->
+        <section id="view-keypad" class="view active">
+          <!-- Mobile : clavier ou touches programmables -->
+          <div id="keys-seg" class="keys-seg" role="tablist" aria-label="Affichage">
+            <button type="button" class="active" data-pane="dialer">Clavier</button>
+            <button type="button" data-pane="keys">Touches</button>
+          </div>
+          <div class="dialer">
+          <div class="identity" id="my-identity"></div>
+          <div class="number-row">
+            <input id="number" inputmode="tel" autocomplete="off" placeholder="Numéro ou poste" />
+            <button id="backspace" class="icon-btn" type="button" aria-label="Effacer" title="Effacer (maintenir 1,5 s pour tout effacer)">
+              <svg viewBox="0 0 24 24"><path d="M22 5H8l-6 7 6 7h14zM12 9l6 6m0-6-6 6" /></svg>
+            </button>
+          </div>
+          <div class="keypad" id="keypad"></div>
+          <div class="call-row">
+          <button id="vm-btn" class="vm-btn" type="button" title="Messagerie vocale" aria-label="Messagerie vocale">
+            <svg viewBox="0 0 24 24"><circle cx="6.5" cy="12" r="3.5" /><circle cx="17.5" cy="12" r="3.5" /><path d="M6.5 15.5h11" /></svg>
+            <span id="vm-badge" class="badge vm-badge" hidden></span>
+          </button>
+          <button id="call-btn" class="round green big" type="button" aria-label="Appeler">
+            <svg viewBox="0 0 24 24"><path class="fill" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" /></svg>
+          </button>
+          <span class="call-row-spacer"></span>
+          </div>
+          <p class="desktop-hint">Astuce : tape le numéro au clavier ou colle-le (Ctrl+V), puis <kbd>Entrée</kbd> pour appeler.</p>
+          </div>
+
+          <!-- Touches programmables (module « blf », src/ui/keys.ts) -->
+          <section id="keys-pane" class="keys-pane" aria-label="Touches programmables">
+            <!-- Places de parking (module « parking », src/ui/parking.ts) : juste au-dessus des touches -->
+            <div id="keys-park" class="keys-park" hidden>
+              <div class="keys-title"><h2>Parking</h2><span id="keys-park-count" class="muted small" data-no-i18n></span></div>
+              <div id="keys-park-list" class="keys-park-list"></div>
+            </div>
+            <div class="keys-head">
+              <div class="keys-title"><h2>Touches BLF</h2><span id="keys-count" class="muted small" data-no-i18n></span></div>
+              <div class="keys-actions">
+                <button id="keys-edit" class="keys-btn" type="button" aria-label="Modifier les touches" title="Modifier les touches"></button>
+                <button id="keys-hide" class="keys-btn keys-hide-btn" type="button" title="Masquer les touches">
+                  <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M15 4v16M9 10l2 2-2 2" /></svg>
+                  <span>Masquer</span>
+                </button>
+              </div>
+            </div>
+            <p id="keys-hint" class="muted small" hidden>Touche une touche pour la programmer. Crayon à nouveau pour terminer.</p>
+            <div id="keys-grid" class="keys-grid"></div>
+          </section>
+
+          <!-- Touches masquées (ordinateur) : bande avec les voyants -->
+          <aside id="keys-strip" class="keys-strip" aria-label="Touches masquées">
+            <button id="keys-show" type="button" aria-label="Afficher les touches" title="Afficher les touches">
+              <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M15 4v16M11 10l-2 2 2 2" /></svg>
+            </button>
+            <span class="keys-strip-label">Touches</span>
+            <div id="keys-dots" class="keys-dots"></div>
+          </aside>
+        </section>

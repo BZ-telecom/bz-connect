@@ -89,7 +89,35 @@ export function initDialer() {
     },
   );
 
-  $("#backspace").addEventListener("click", () => (numberInput.value = numberInput.value.slice(0, -1)));
+  // Effacer : un caractère par clic ; maintenu 1,5 seconde = tout le champ
+  const back = $("#backspace");
+  let eraseTimer: number | undefined;
+  let erasedAll = false;
+  back.addEventListener("pointerdown", () => {
+    erasedAll = false;
+    window.clearTimeout(eraseTimer);
+    eraseTimer = window.setTimeout(() => {
+      erasedAll = true;
+      numberInput.value = "";
+      navigator.vibrate?.(40);
+    }, 1500);
+  });
+  for (const ev of ["pointerup", "pointerleave", "pointercancel"]) back.addEventListener(ev, () => window.clearTimeout(eraseTimer));
+  back.addEventListener("contextmenu", (e) => e.preventDefault()); // appui long sur écran tactile
+  back.addEventListener("click", () => {
+    if (erasedAll) return void (erasedAll = false);
+    numberInput.value = numberInput.value.slice(0, -1);
+  });
+
+  // Seulement des chiffres, * # et + (saisie, collage, saisie automatique)
+  numberInput.addEventListener("input", () => {
+    const v = numberInput.value;
+    const clean = v.replace(/[^\d*#+]/g, "");
+    if (clean === v) return;
+    const pos = (numberInput.selectionStart ?? v.length) - (v.length - clean.length);
+    numberInput.value = clean;
+    numberInput.setSelectionRange(Math.max(0, pos), Math.max(0, pos));
+  });
 
   numberInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter") void startCall(numberInput.value);
