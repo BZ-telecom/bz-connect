@@ -1,4 +1,4 @@
-import { myName, profile, settings } from "../app/state";
+import { myName, profile, settings, verifyingAccount } from "../app/state";
 import { paintAvatar } from "../data/profile";
 import { isComplete } from "../data/settings";
 import { RINGTONES } from "../services/tones";
@@ -7,6 +7,8 @@ import { currentPresence, renderLine, statusLabel } from "./settings/line";
 import { placeLoginForm } from "./settings/panels";
 
 export function renderIdentity() {
+  // Identifiants en cours de vérification : on n'ouvre pas l'app avant la réponse du PBX
+  if (verifyingAccount) return;
   const has = isComplete(settings);
   // Aucun compte : écran de connexion seul ; avec un compte : boutons Déconnexion, Mon poste…
   document.body.classList.toggle("no-account", !has);

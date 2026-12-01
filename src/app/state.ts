@@ -30,6 +30,16 @@ export function setAddingAccount(value: boolean) {
   addingAccount = value;
 }
 
+/**
+ * Vrai pendant la vérification des identifiants d'un compte (essai d'enregistrement SIP) :
+ * l'interface ne change pas tant que le PBX n'a pas accepté (voir activate dans app/accounts.ts).
+ */
+export let verifyingAccount = false;
+
+export function setVerifyingAccount(value: boolean) {
+  verifyingAccount = value;
+}
+
 export function applyRingPrefs() {
   setRingtonePrefs({ ringtone: profile.ringtone, volume: profile.volume / 100, vibrate: profile.vibrate });
 }

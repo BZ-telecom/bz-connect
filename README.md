@@ -2,7 +2,7 @@
 
 **Softphone de BZ Télécom pour FreePBX.** Il remplace le téléphone de bureau sur Windows, Mac, Android, iPhone et dans le navigateur : même poste, mêmes fonctions, partout.
 
-> Version actuelle : **1.4.5** · Une seule base de code en TypeScript pour toutes les plateformes.
+> Version actuelle : **1.4.6** · Une seule base de code en TypeScript pour toutes les plateformes.
 
 ---
 
@@ -235,6 +235,10 @@ Ajouter un module : créer son fichier dans `src/ui/`, puis une entrée dans `MO
 ---
 
 ## Historique des versions
+
+### 1.4.6 — 30 novembre 2026
+- **Connexion seulement avec des identifiants valides** : avant d'ouvrir l'app, BZ Connect essaie de s'enregistrer sur le PBX. Refus (401/403/404), PBX injoignable ou sans réponse en 15 s : message d'erreur, rien n'est enregistré, l'écran de connexion reste affiché (l'identifiant reste rempli, le mot de passe est sélectionné) et l'ancien compte éventuel se reconnecte. Vaut pour la connexion principale, la configuration manuelle, les codes QR et l'ajout d'un compte.
+- Ajout ou changement de compte refusé pendant un appel (l'appel aurait été coupé).
 
 ### 1.4.5 — 30 novembre 2026
 - **« Récents » devient « Historique »** (onglet, titre, barre latérale). La colonne Récents à côté du clavier est retirée de l'écran Téléphone : elle répétait l'onglet Historique. Le clavier est maintenant centré quand les touches sont désactivées ou masquées.

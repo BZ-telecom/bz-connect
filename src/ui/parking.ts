@@ -3,6 +3,8 @@ import { blfTargets } from "../data/contacts";
 import { keyBlfTargets, keysActive } from "../data/keys";
 import { isComplete } from "../data/settings";
 import { isEnabled } from "../modules/features";
+import { t } from "../i18n";
+import { fillTile } from "./blf-tile";
 import { startCall } from "./dialer";
 import { $, el, toast } from "./dom";
 
@@ -73,11 +75,19 @@ export function renderKeysParking() {
     ...slots.map((n) => {
       const st = phone.blf.get(n) ?? "unknown";
       const busy = st === "busy" || st === "ringing";
-      const b = el("button", "park-chip", n);
+      // Même tuile que les touches BLF : numéro de place dans le rond, état en mots,
+      // et temps d'attente en dessous quand un appel est parqué
+      const b = el("button", "pkey park-tile");
       b.type = "button";
-      b.dataset.state = busy ? "park" : st === "unknown" ? "unknown" : "idle";
-      b.dataset.noI18n = "";
-      b.title = busy ? `Place ${n} : appel en attente — toucher pour le reprendre` : `Place ${n} libre`;
+      fillTile(b, {
+        target: n,
+        state: busy ? "park" : st === "unknown" ? "unknown" : "idle",
+        badge: n,
+        name: t(busy ? "Attente" : st === "unknown" ? "Inconnu" : "Libre"),
+        label: "",
+      });
+      b.title = busy ? `Place ${n} : appel en attente — toucher pour le reprendre` : `Place ${n}`;
+      b.setAttribute("aria-label", b.title);
       b.addEventListener("click", () => void onParkChip(n, busy));
       return b;
     }),

@@ -95,8 +95,14 @@ export function initLoginForm() {
       btn.disabled = false;
     }
 
-    field("password").value = "";
     setAddingAccount(isComplete(settings));
-    await activate(next);
+    // On n'entre dans l'app que si le PBX accepte les identifiants ; sinon on reste ici
+    btn.disabled = true;
+    try {
+      if (await activate(next)) field("password").value = "";
+      else field("password").select();
+    } finally {
+      btn.disabled = false;
+    }
   });
 }

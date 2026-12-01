@@ -146,7 +146,13 @@ export function initManualForm() {
       toast("ws:// est bloqué depuis une page HTTPS : utilise wss://…:8089/ws", 7000);
       return;
     }
-    await activate(next);
+    const btn = form.querySelector<HTMLButtonElement>("button[type=submit]");
+    if (btn) btn.disabled = true;
+    try {
+      await activate(next); // refusé : le formulaire reste affiché, rempli, avec le message d'erreur
+    } finally {
+      if (btn) btn.disabled = false;
+    }
   });
 
   if (TEST_SERVER) {

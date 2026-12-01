@@ -80,42 +80,9 @@ body.keys-on .keys-pane {
   display: none;
 }
 .keys-park-list {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
   gap: 6px;
-}
-.park-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 46px;
-  height: 30px;
-  padding: 0 10px;
-  border: 1px solid var(--surface-line);
-  background: var(--surface);
-  border-radius: 8px;
-  color: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.park-chip::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #6b6b6b;
-}
-.park-chip[data-state="idle"]::before {
-  background: var(--green);
-}
-.park-chip[data-state="park"] {
-  border-color: rgba(239, 68, 68, 0.55);
-  background: rgba(239, 68, 68, 0.12);
-}
-.park-chip[data-state="park"]::before {
-  background: var(--red);
-  animation: blink 1s infinite;
 }
 
 /* Touches compactes (jusqu'à 48) : la grille défile si elle dépasse la hauteur de l'écran */
@@ -126,40 +93,95 @@ body.keys-on .keys-pane {
   gap: 6px;
 }
 
-/* Une touche : barre de couleur (état), nom, poste — l'état en toutes lettres est dans l'infobulle */
+/* Une touche (et une place de parking, même style) : rond avec initiale + pastille d'état,
+   nom et poste, puis l'état en mots (avec durée) en dessous */
 .pkey {
+  --c: #6b6b6b; /* couleur de l'état */
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 36px;
+  min-height: 44px;
   min-width: 0;
-  padding: 0 10px 0 0;
+  padding: 6px 9px;
   border: 1px solid var(--surface-line);
   background: var(--surface);
-  border-radius: 8px;
+  border-radius: 9px;
   text-align: left;
   overflow: hidden;
+  color: inherit;
 }
-.pkey-bar {
-  width: 4px;
-  align-self: stretch;
+.pkey-av {
+  position: relative;
   flex: none;
-  background: #6b6b6b;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(127, 127, 127, 0.25);
+  font-size: 11px;
+  font-weight: 700;
 }
-.pkey-name {
+.pkey-av::after {
+  content: "";
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 2px var(--panel);
+}
+.pkey-text {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
-  font-weight: 500;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.pkey-name {
+  font-size: 12.5px;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .pkey-ext {
-  flex: none;
-  font-size: 11px;
+  font-weight: 400;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+.pkey-state {
+  font-size: 11px;
+  color: var(--c);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+/* Parking : le numéro de place dans le rond */
+.park-tile .pkey-av,
+.pkey[data-state="park"] .pkey-av {
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+.park-tile .pkey-name {
+  color: var(--c);
+}
+.park-tile .pkey-state:empty {
+  display: none;
+}
+/* Téléphone : 3 places par rangée, tuiles plus basses */
+@media (max-width: 599px) {
+  .keys-park-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .park-tile {
+    min-height: 38px;
+    padding: 4px 7px;
+    gap: 6px;
+  }
 }
 .pkey.empty {
   justify-content: center;
@@ -175,38 +197,61 @@ body.keys-on .keys-pane {
   height: 15px;
 }
 
-/* Couleurs des voyants (mêmes que les contacts) */
-.pkey[data-state="idle"] .pkey-bar,
-.kdot[data-state="idle"] {
-  background: var(--green);
+/* Couleurs des états (mêmes que les contacts) */
+.pkey[data-state="idle"] {
+  --c: var(--green);
 }
-.pkey[data-state="ringing"] .pkey-bar,
-.kdot[data-state="ringing"] {
-  background: var(--amber);
-  animation: blink 1s infinite;
+.pkey[data-state="ringing"],
+.pkey[data-state="away"] {
+  --c: var(--amber);
+}
+.pkey[data-state="busy"],
+.pkey[data-state="park"] {
+  --c: var(--red);
+}
+.pkey[data-state="dnd"] {
+  --c: #a855f7;
+}
+.pkey[data-state="func"] {
+  --c: var(--orange);
+}
+.pkey[data-state="offline"],
+.pkey[data-state="unknown"],
+.pkey[data-state="external"] {
+  --c: #8b8b94;
 }
 .pkey[data-state="ringing"] {
   border-color: rgba(234, 179, 8, 0.55);
   background: rgba(234, 179, 8, 0.1);
 }
-.pkey[data-state="busy"] .pkey-bar,
-.pkey[data-state="dnd"] .pkey-bar,
-.pkey[data-state="park"] .pkey-bar,
-.kdot[data-state="busy"],
-.kdot[data-state="dnd"],
-.kdot[data-state="park"] {
-  background: var(--red);
+.pkey[data-state="ringing"] .pkey-av::after,
+.pkey[data-state="park"] .pkey-av::after {
+  animation: blink 1s infinite;
 }
 .pkey[data-state="busy"],
 .pkey[data-state="park"] {
   border-color: rgba(239, 68, 68, 0.45);
   background: rgba(239, 68, 68, 0.08);
 }
-.pkey[data-state="away"] .pkey-bar,
+
+/* Bande « touches masquées » : un voyant par touche */
+.kdot[data-state="idle"] {
+  background: var(--green);
+}
+.kdot[data-state="ringing"] {
+  background: var(--amber);
+  animation: blink 1s infinite;
+}
+.kdot[data-state="busy"],
+.kdot[data-state="park"] {
+  background: var(--red);
+}
+.kdot[data-state="dnd"] {
+  background: #a855f7;
+}
 .kdot[data-state="away"] {
   background: var(--amber);
 }
-.pkey[data-state="func"] .pkey-bar,
 .kdot[data-state="func"] {
   background: var(--orange);
 }
@@ -371,7 +416,8 @@ body.keys-editing .pkey:not(.empty) {
     gap: 5px;
   }
   body.keys-on .pkey {
-    height: 32px;
+    min-height: 38px;
+    padding: 4px 7px;
     gap: 6px;
   }
 }
@@ -386,7 +432,7 @@ body.keys-editing .pkey:not(.empty) {
     max-height: calc(100vh - 120px);
   }
   body.keys-on .keys-grid {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
     min-height: 0;
     overflow-y: auto;
     padding-right: 2px;
@@ -417,7 +463,8 @@ body.keys-editing .pkey:not(.empty) {
 }
 @media (min-width: 1024px) and (max-height: 760px) {
   body.keys-on .pkey {
-    height: 32px;
+    min-height: 40px;
+    padding: 4px 8px;
   }
 }
 /* Grand écran : touches plus larges */
@@ -427,10 +474,7 @@ body.keys-editing .pkey:not(.empty) {
     max-width: 1600px;
   }
   body.keys-on .keys-grid {
-    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  }
-  body.keys-on .pkey {
-    height: 38px;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   }
   body.keys-on:not(.keys-hidden) .call-screen {
     left: calc(272px + max(48px, (100vw - 1672px) / 2));

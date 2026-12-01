@@ -24,6 +24,7 @@ import { onFeaturesChange } from "../modules/features";
 import type { BlfState } from "../sip/phone";
 import { startCall } from "./dialer";
 import { $, choose, el, sheet, toast } from "./dom";
+import { fillTile, initialOf } from "./blf-tile";
 import { allBlfTargets, renderKeysParking } from "./parking";
 
 const STATE_LABEL: Record<BlfState, string> = {
@@ -72,16 +73,17 @@ function keyButton(k: ProgKey | null, i: number): HTMLButtonElement {
     b.setAttribute("aria-label", `Programmer la touche ${i + 1}`);
     return b;
   }
-  // Touche compacte : barre de couleur (état), nom, poste ; l'état en toutes lettres est dans l'infobulle
+  // Tuile : initiale + pastille d'état, nom et poste, état en mots (et durée) en dessous
   const s = keyState(k);
-  b.dataset.state = s.state;
-  const name = el("span", "pkey-name", k.label);
-  name.dataset.noI18n = "";
-  const ext = el("span", "pkey-ext", s.ext);
-  ext.dataset.noI18n = "";
-  b.append(el("span", "pkey-bar"), name, ext);
-  b.title = `${k.label}${s.ext ? ` (${s.ext})` : ""} · ${s.text}`;
-  b.setAttribute("aria-label", b.title);
+  fillTile(b, {
+    target: k.type === "func" || (k.type === "contact" && !k.internal) ? undefined : k.number,
+    state: s.state,
+    badge: k.type === "park" ? k.number : k.type === "func" ? "✱" : initialOf(k.label), // place : son numéro
+    name: k.label,
+    ext: s.ext,
+    label: s.text,
+    rawLabel: s.state === "external" || s.state === "func",
+  });
   return b;
 }
 

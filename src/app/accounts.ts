@@ -20,19 +20,73 @@ import { renderLine } from "../ui/settings/line";
 import { applyAccountFeatures, managedSignOut } from "../ui/settings/managed";
 import { fillForm } from "../ui/settings/manual";
 import { closeAddAccount, openAddAccount, showPanel } from "../ui/settings/panels";
-import { connect } from "./connection";
+import { connect, lastRegDetail } from "./connection";
 import { wake } from "./native";
-import { addingAccount, phone, profile, setAddingAccount, setSettings, settings } from "./state";
+import { addingAccount, phone, profile, setAddingAccount, setSettings, setVerifyingAccount, settings } from "./state";
 
-/** Enregistre le nouveau compte, se connecte et revient au clavier. */
-export async function activate(next: Settings, message?: string) {
+/** Attend la réponse du PBX après une connexion : enregistré, ou refusé / injoignable. */
+function waitRegOutcome(timeoutMs = 15000): Promise<{ ok: boolean; detail: string }> {
+  const start = Date.now();
+  return new Promise((resolve) => {
+    const tick = () => {
+      const st = phone.regState;
+      if (st === "registered") return resolve({ ok: true, detail: "" });
+      if (st === "error") return resolve({ ok: false, detail: lastRegDetail || "Connexion refusée par le PBX" });
+      // « offline » juste après connect() : l'adresse SIP n'a même pas pu être construite
+      if (st === "offline") return resolve({ ok: false, detail: lastRegDetail || "Adresse SIP invalide : vérifie l'extension et le serveur" });
+      if (Date.now() - start > timeoutMs)
+        return resolve({ ok: false, detail: "Le PBX ne répond pas : vérifie le serveur, le port et la connexion internet" });
+      window.setTimeout(tick, 150);
+    };
+    tick();
+  });
+}
+
+/**
+ * Connexion à un compte : on n'entre dans l'app que si le PBX accepte les identifiants.
+ * 1. Essai d'enregistrement SIP avec les nouveaux identifiants, sans rien enregistrer.
+ * 2. Refus (401/403/404), PBX injoignable ou sans réponse : message d'erreur, rien n'est gardé,
+ *    l'écran de connexion reste affiché et l'ancien compte (s'il y en a un) se reconnecte.
+ * 3. Accepté : le compte est enregistré et l'app s'ouvre sur le clavier.
+ * Renvoie true si le compte est actif.
+ */
+export async function activate(next: Settings, message?: string): Promise<boolean> {
+  if (phone.allCalls.length) {
+    toast("Termine l'appel en cours d'abord");
+    return false;
+  }
+  const before = settings;
   const previous = isComplete(settings) ? settings : undefined;
-  await phone.disconnect();
   const asNew = addingAccount && !!previous;
-  // Nouveau compte : l'ancien reste enregistré, mais ne doit plus réveiller cet appareil
-  if (asNew && previous) await wake?.unregisterDevice(previous);
   // Un nouveau compte démarre « Disponible », sans ne pas déranger ni renvoi
-  setSettings(asNew ? { ...next, dnd: false, presence: "available", forward: emptySettings().forward } : next);
+  const candidate = asNew ? { ...next, dnd: false, presence: "available" as const, forward: emptySettings().forward } : next;
+
+  // 1. Vérification des identifiants auprès du PBX
+  toast("Vérification des identifiants…", 16000);
+  setVerifyingAccount(true);
+  let outcome: { ok: boolean; detail: string };
+  try {
+    await phone.disconnect();
+    setSettings(candidate);
+    phone.dnd = candidate.dnd;
+    await connect();
+    outcome = await waitRegOutcome();
+  } finally {
+    setVerifyingAccount(false);
+  }
+  if (!outcome.ok) {
+    // 2. Refusé : on oublie ces identifiants et on reste sur l'écran de connexion
+    await phone.disconnect();
+    setSettings(before);
+    phone.dnd = before.dnd;
+    renderIdentity();
+    if (previous) await connect(); // l'ancien compte reprend
+    toast(`Connexion refusée — ${outcome.detail}`, 9000);
+    return false;
+  }
+
+  // 3. Accepté : l'ancien compte reste enregistré, mais ne doit plus réveiller cet appareil
+  if (asNew && previous) await wake?.unregisterDevice(previous);
   saveSettings(settings, { asNew });
   setAddingAccount(false);
   closeAddAccount(); // la fenêtre « Ajouter un compte » se ferme dès que le compte est enregistré
@@ -42,11 +96,11 @@ export async function activate(next: Settings, message?: string) {
   applyAccountFeatures();
   refreshKeys();
   if ("Notification" in window && Notification.permission === "default") void Notification.requestPermission();
-  await connect();
   void wake?.registerDevice(true);
   showPanel("choices");
-  if (message) toast(message);
-  if (phone.regState === "registered" || phone.regState === "connecting") showView("keypad");
+  toast(message ?? "Connecté");
+  showView("keypad");
+  return true;
 }
 
 async function switchAccount(id: string) {
