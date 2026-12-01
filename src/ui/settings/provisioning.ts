@@ -145,7 +145,15 @@ export async function refreshRemoteConfig(manual: boolean): Promise<boolean> {
       setDirectory(cfg.directory);
       phone.setBlfTargets(allBlfTargets());
     }
-    const next: Settings = { ...settings, ...cfg.settings, locked: cfg.locked, provisioningUrl: url };
+    const next: Settings = {
+      ...settings,
+      // Parking : la liste du provisioning si elle est donnée, sinon les valeurs par défaut (70, 71-78)
+      parkNumber: emptySettings().parkNumber,
+      parkSlots: emptySettings().parkSlots,
+      ...cfg.settings,
+      locked: cfg.locked,
+      provisioningUrl: url,
+    };
     const changed = JSON.stringify(next) !== JSON.stringify(settings);
     if (changed) {
       setSettings(next);

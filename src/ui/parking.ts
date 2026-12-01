@@ -1,7 +1,7 @@
 import { phone, settings } from "../app/state";
 import { blfTargets } from "../data/contacts";
 import { keyBlfTargets, keysActive } from "../data/keys";
-import { isComplete } from "../data/settings";
+import { emptySettings, isComplete } from "../data/settings";
 import { isEnabled } from "../modules/features";
 import { t } from "../i18n";
 import { fillTile } from "./blf-tile";
@@ -11,7 +11,8 @@ import { $, el, toast } from "./dom";
 /** Places de parcage surveillées : « 71-78 » ou « 71,72,75 » */
 function parkSlots(): string[] {
   const out: string[] = [];
-  for (const part of (settings.parkSlots || "").split(/[,\s]+/)) {
+  // Places provisionnées (ou saisies) ; sinon les places par défaut 71-78
+  for (const part of (settings.parkSlots || emptySettings().parkSlots).split(/[,\s]+/)) {
     const m = part.match(/^(\d+)-(\d+)$/);
     if (m) for (let n = Number(m[1]); n <= Number(m[2]) && out.length < 30; n++) out.push(String(n));
     else if (/^\d+$/.test(part)) out.push(part);

@@ -4,7 +4,7 @@
 //  - lancement au demarrage de l'ordinateur (menu de l'icone)
 //  - fenetre ramenee au premier plan quand un appel arrive
 //  - pas de mise en veille du JavaScript en arriere-plan (connexion SIP maintenue)
-const { app, BrowserWindow, Menu, Tray, ipcMain, nativeImage, net, protocol, safeStorage, screen, session, shell } = require("electron");
+const { app, BrowserWindow, Menu, Notification, Tray, ipcMain, nativeImage, net, protocol, safeStorage, screen, session, shell } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
@@ -48,6 +48,8 @@ const isCallLink = (a) => typeof a === "string" && /^(tel|sips?|callto|bzdirect)
 let pendingDial = process.argv.find(isCallLink);
 function dial(url) {
   if (!url) return;
+  // Bouton d'une notification d'appel manque (Windows : bzdirect:missed?a=...&n=...)
+  if (/^bzdirect:missed\?/i.test(url)) return missedAction(url);
   show();
   if (win && !win.webContents.isLoading()) win.webContents.send("bz:dial", url);
   else pendingDial = url;
@@ -61,6 +63,60 @@ app.on("open-url", (e, url) => {
   // Mac
   e.preventDefault();
   dial(url);
+});
+
+// ---- Appels manques : notification du systeme avec « Rappeler » et « Plus tard »
+// Windows : boutons du toast, qui relancent l'app par le lien bzdirect:missed?... (protocole deja
+// enregistre pour le clic pour appeler) ; Mac : boutons de la notification ; Linux : clic = ouvrir.
+let pendingMissed;
+function missedAction(url) {
+  let q;
+  try {
+    q = new URL(url.replace(/^bzdirect:/i, "bzdirect://x/")).searchParams;
+  } catch {
+    return;
+  }
+  const a = { action: q.get("a") || "open", number: q.get("n") || "", name: q.get("name") || "" };
+  if (!/^(callback|later|open)$/.test(a.action) || !/^[+\d*#]{1,32}$/.test(a.number)) return;
+  if (a.action !== "later") show();
+  if (win && !win.webContents.isLoading()) win.webContents.send("bz:missed-action", a);
+  else pendingMissed = a;
+}
+const xmlEsc = (v) =>
+  String(v ?? "").replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[c]);
+const liveNotifs = new Set(); // garde les notifications en vie (sinon leurs clics sont perdus)
+function notifyMissed(p) {
+  if (!Notification.isSupported()) return;
+  const link = (a) => `bzdirect:missed?a=${a}&n=${encodeURIComponent(p.number)}&name=${encodeURIComponent(p.name || "")}`;
+  let n;
+  if (process.platform === "win32") {
+    n = new Notification({
+      toastXml:
+        `<toast launch="${xmlEsc(link("open"))}" activationType="protocol">` +
+        `<visual><binding template="ToastGeneric"><text>${xmlEsc(p.title)}</text><text>${xmlEsc(p.body)}</text></binding></visual>` +
+        `<actions>` +
+        `<action content="${xmlEsc(p.callback)}" activationType="protocol" arguments="${xmlEsc(link("callback"))}"/>` +
+        `<action content="${xmlEsc(p.later)}" activationType="protocol" arguments="${xmlEsc(link("later"))}"/>` +
+        `</actions></toast>`,
+    });
+  } else {
+    n = new Notification({
+      title: String(p.title || ""),
+      body: String(p.body || ""),
+      icon: ICON,
+      actions: process.platform === "darwin" ? [{ type: "button", text: String(p.callback) }, { type: "button", text: String(p.later) }] : [],
+    });
+    n.on("action", (_e, i) => missedAction(link(i === 0 ? "callback" : "later")));
+  }
+  n.on("click", () => missedAction(link("open")));
+  liveNotifs.add(n);
+  n.on("close", () => liveNotifs.delete(n));
+  setTimeout(() => liveNotifs.delete(n), 3600 * 1000);
+  n.show();
+}
+ipcMain.on("bz:notify-missed", (e, p) => {
+  if (!fromApp(e) || !p || typeof p !== "object") return;
+  notifyMissed(p);
 });
 
 let win;
@@ -103,8 +159,14 @@ function createWindow() {
   win.loadURL("app://bz/index.html");
   win.webContents.on("did-finish-load", () => {
     if (pendingDial) {
-      win.webContents.send("bz:dial", pendingDial);
+      // App lancée par un bouton de notification d'appel manqué
+      if (/^bzdirect:missed\?/i.test(pendingDial)) missedAction(pendingDial);
+      else win.webContents.send("bz:dial", pendingDial);
       pendingDial = undefined;
+    }
+    if (pendingMissed) {
+      win.webContents.send("bz:missed-action", pendingMissed);
+      pendingMissed = undefined;
     }
   });
   // Mini-fenetre d'appel : seulement quand la fenetre principale est reduite (ou cachee)

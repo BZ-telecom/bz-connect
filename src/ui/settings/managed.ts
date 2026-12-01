@@ -75,6 +75,9 @@ function toSettings(base: Settings, cfg: ManagedConfig, s: ManagedSession): Sett
     managedDevice: s.deviceId,
     managedRevision: cfg.revision,
     managedFeatures: JSON.stringify(cfg.features),
+    // Parking : la liste provisionnée seulement ; sinon les valeurs par défaut (70, places 71-78)
+    parkNumber: cfg.parkNumber || emptySettings().parkNumber,
+    parkSlots: cfg.parkSlots || emptySettings().parkSlots,
   };
 }
 

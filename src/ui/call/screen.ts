@@ -23,6 +23,7 @@ import { addMissedCall, renderHistory } from "../history";
 import { showView } from "../navigation";
 import { takePendingAnswer } from "../webpush";
 import { setSpeaker, speakerOn } from "./audio-output";
+import { initMissedNotifications, notifyMissed } from "./missed";
 import { closeNotification, notifyIncoming } from "./notification";
 import { renderRecording } from "./recording";
 import { setVoiceMeter } from "./voice-meter";
@@ -209,6 +210,7 @@ async function answerCall(id?: string) {
 export function initCallScreen() {
   // Journal du support : chaque changement d'état d'un appel
   const seen = new Map<string, string>();
+  initMissedNotifications();
   phone.onCallUpdate = (c) => {
     const st = `${c.state}${c.held ? " (attente)" : ""}${c.muted ? " (muet)" : ""}`;
     if (seen.get(c.id) !== st) {
@@ -292,6 +294,7 @@ export function initCallScreen() {
     });
     if (status === "missed") {
       addMissedCall();
+      notifyMissed(call); // notification avec Rappeler / Plus tard
     }
     renderHistory();
 

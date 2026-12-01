@@ -1,6 +1,6 @@
 // Service worker : app installable, coquille hors ligne, et notifications push d'appel (PWA).
 // Stratégie « réseau d'abord » pour toujours servir la dernière version quand c'est possible.
-const CACHE = "pbxphone-v4";
+const CACHE = "pbxphone-v5";
 
 // Langue des notifications : celle du navigateur (français par défaut)
 const EN = !/^fr/i.test(self.navigator.language || "fr");
@@ -82,6 +82,21 @@ self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   e.waitUntil(
     (async () => {
+      // Appel manqué : Rappeler / Plus tard (ou clic = ouvrir l'historique)
+      if (d.type === "missed") {
+        const action = e.action === "callback" || e.action === "later" ? e.action : "open";
+        const list = await windows();
+        if (list[0]) {
+          list[0].postMessage({ type: "missed-action", action, number: d.number, name: d.name || "" });
+          if (action !== "later") return list[0].focus();
+          return;
+        }
+        const u = new URL("./", self.location.href);
+        u.searchParams.set("missed", d.number);
+        u.searchParams.set("action", action);
+        if (d.name) u.searchParams.set("name", d.name);
+        return self.clients.openWindow(u.href);
+      }
       if (d.type !== "incoming_call") {
         const list = await windows();
         return list[0] ? list[0].focus() : self.clients.openWindow("./");

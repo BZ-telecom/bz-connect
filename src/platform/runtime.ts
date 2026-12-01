@@ -56,6 +56,10 @@ export interface DesktopBridge {
     url: string,
     init: { method?: "GET" | "POST"; headers?: Record<string, string>; body?: string },
   ): Promise<{ status: number; body: string }>;
+  /** Appel manqué : notification du système avec les boutons Rappeler et Plus tard */
+  notifyMissed?(n: { number: string; name: string; title: string; body: string; callback: string; later: string }): void;
+  /** Bouton (ou clic) d'une notification d'appel manqué */
+  onMissedAction?(cb: (action: "callback" | "later" | "open", number: string, name: string) => void): void;
   /** Mini-fenêtre d'appel (app réduite) : état de l'appel en cours, ou null s'il n'y en a pas */
   setCallState?(state: MiniCallState | null): void;
   /** Bouton de la mini-fenêtre : "mute", "hold" ou "hangup" (« afficher » est géré par Electron) */

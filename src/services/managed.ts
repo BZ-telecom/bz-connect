@@ -307,6 +307,9 @@ export interface ManagedConfig {
   contacts: { name: string; number: string }[];
   refreshSeconds: number;
   company: string;
+  /** Parking provisionné (vide = valeurs par défaut de l'app : 70 et 71-78) */
+  parkNumber: string;
+  parkSlots: string;
 }
 
 function parseXml(text: string, root: string, s: ManagedSession, revision: number): Element {
@@ -397,6 +400,11 @@ export async function managedPull(s: ManagedSession, knownRevision: number): Pro
     .map((c) => ({ name: text(c, "displayName"), number: text(c, "number") }))
     .filter((c) => c.number);
   const refresh = Number(text(child(config, "remoteManagement"), "refreshSeconds"));
+  // Parking : <parking><number>70</number><slots>71-78</slots></parking> dans config.xml (facultatif).
+  // Sinon, les touches « parking » du blf.xml donnent la liste des places.
+  const parking = child(config, "parking");
+  const parkFromKeys = keys.filter((k) => k.type === "parking").map((k) => k.target);
+  const slotsXml = text(parking, "slots");
 
   return {
     revision: rev,
@@ -411,5 +419,7 @@ export async function managedPull(s: ManagedSession, knownRevision: number): Pro
     contacts,
     refreshSeconds: Number.isFinite(refresh) && refresh >= 60 ? refresh : 300,
     company: text(child(config, "company"), "name"),
+    parkNumber: /^\d{1,8}$/.test(text(parking, "number")) ? text(parking, "number") : "",
+    parkSlots: /^[\d,\s-]{1,200}$/.test(slotsXml) ? slotsXml.trim() : [...new Set(parkFromKeys)].join(","),
   };
 }
