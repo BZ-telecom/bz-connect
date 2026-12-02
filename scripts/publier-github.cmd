@@ -1,7 +1,8 @@
 @echo off
 rem ============================================================================
 rem  BZ Connect : envoyer ce dossier sur GitHub (BZ-telecom/bz-connect, branche main)
-rem   Usage : double-clic (message par defaut) ou publier-github.cmd "message"
+rem   Usage : double-clic (message de message-commit.txt s'il existe, sinon par
+rem   defaut) ou publier-github.cmd "message"
 rem   1. Verifie que ce dossier est a jour avec GitHub (sinon : recuperer-github.cmd)
 rem   2. Verification TypeScript
 rem   3. Un commit avec tous les changements (package-lock.json compris), puis envoi
@@ -15,6 +16,7 @@ if not exist ".git" (echo [ERREUR] Ce dossier n'est pas relie a GitHub. & goto f
 for /f "usebackq delims=" %%v in (`node -p "require('./package.json').version"`) do set VERSION=%%v
 echo Version : %VERSION%
 set "MSG=%~1"
+if "%MSG%"=="" if exist "message-commit.txt" set /p MSG=<"message-commit.txt"
 if "%MSG%"=="" set "MSG=correctifs de securite npm (electron-builder 26, tar 8, minimatch 11) et installateur NSIS"
 
 git config user.name >nul 2>nul || git config user.name "Hocine Slimani"

@@ -32,3 +32,4 @@ audit-npm*.json
 audit-npm-ls.txt
 audit-node.txt
 verif-deps-*.txt
+message-commit.txt
