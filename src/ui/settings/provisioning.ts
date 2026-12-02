@@ -7,9 +7,9 @@ import { parseActivationQr, type ActivationQr } from "../../services/managed";
 import { activate } from "../../app/accounts";
 import { connect } from "../../app/connection";
 import { wake } from "../../app/native";
-import { addingAccount, phone, setAddingAccount, setSettings, settings } from "../../app/state";
+import { addingAccount, phone, setAddingAccount, setSettings, settings, settingsGeneration } from "../../app/state";
 import { setDirectory } from "../../data/contacts";
-import { emptySettings, isComplete, saveSettings, type Settings } from "../../data/settings";
+import { activeAccountId, emptySettings, isComplete, saveSettings, type Settings } from "../../data/settings";
 import {
   classifyInput,
   fetchConfig,
@@ -241,8 +241,14 @@ export async function refreshRemoteConfig(manual: boolean): Promise<boolean> {
   if (isManaged()) return managedSync(manual);
   const url = settings.provisioningUrl;
   if (!url) return false;
+  const owner = settings;
+  const ownerId = activeAccountId();
+  const ownerGeneration = settingsGeneration;
+  const stillOwner = () => settings === owner && settingsGeneration === ownerGeneration && activeAccountId() === ownerId && !isManaged() && settings.provisioningUrl === url;
   try {
     const cfg = await fetchConfig(url);
+    // No directory, settings, persistence, UI or wake side effect may use a stale response.
+    if (!stillOwner()) return false;
     if (cfg.directory) {
       setDirectory(cfg.directory);
       phone.setBlfTargets(allBlfTargets());
@@ -268,7 +274,7 @@ export async function refreshRemoteConfig(manual: boolean): Promise<boolean> {
     return changed;
   } catch (e) {
     // Hors ligne ou serveur indisponible : on garde la dernière configuration connue
-    if (manual) toast((e as Error).message, 6000);
+    if (manual && stillOwner()) toast((e as Error).message, 6000);
     return false;
   }
 }
@@ -278,7 +284,11 @@ let scanAbort: AbortController | undefined;
 
 export function initProvisioning() {
   $("#refresh-prov").addEventListener("click", async () => {
-    if (await refreshRemoteConfig(true)) await connect();
+    const managed = isManaged();
+    const ownerId = activeAccountId();
+    const ownerGeneration = settingsGeneration;
+    const changed = await refreshRemoteConfig(true);
+    if (changed && !managed && !isManaged() && activeAccountId() === ownerId && settingsGeneration === ownerGeneration + 1 && !phone.allCalls.length) await connect();
   });
 
   // Saisie / collage d'un lien

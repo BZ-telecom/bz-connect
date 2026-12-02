@@ -8,6 +8,8 @@ import { Phone } from "../sip/phone";
 
 /** Compte SIP actif */
 export let settings: Settings = loadSettings() ?? emptySettings();
+/** Monotonic owner epoch: returning to the same account does not revive pending work. */
+export let settingsGeneration = 0;
 
 /** Nom, photo et sonnerie (propres à l'appareil) */
 export let profile: Profile = loadProfile();
@@ -20,6 +22,7 @@ phone.dnd = settings.dnd;
 
 export function setSettings(value: Settings) {
   settings = value;
+  settingsGeneration++;
 }
 
 export function setProfile(value: Profile) {
