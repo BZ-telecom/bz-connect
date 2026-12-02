@@ -224,70 +224,69 @@ class Band {
 
   /** Bloc 4 : reconstruction et mise à jour du prédicteur */
   update(dx: number) {
-    const s = this;
-    s.d[0] = dx;
-    s.r[0] = sat(s.s + dx);
-    s.p[0] = sat(s.sz + dx);
+    this.d[0] = dx;
+    this.r[0] = sat(this.s + dx);
+    this.p[0] = sat(this.sz + dx);
 
     // UPPOL2
-    for (let i = 0; i < 3; i++) s.sg[i] = s.p[i] >> 15;
-    let wd1 = sat(s.a[1] * 4);
-    let wd2 = s.sg[0] === s.sg[1] ? -wd1 : wd1;
+    for (let i = 0; i < 3; i++) this.sg[i] = this.p[i] >> 15;
+    let wd1 = sat(this.a[1] * 4);
+    let wd2 = this.sg[0] === this.sg[1] ? -wd1 : wd1;
     if (wd2 > 32767) wd2 = 32767;
-    let wd3 = (wd2 >> 7) + (s.sg[0] === s.sg[2] ? 128 : -128);
-    wd3 += (s.a[2] * 32512) >> 15;
+    let wd3 = (wd2 >> 7) + (this.sg[0] === this.sg[2] ? 128 : -128);
+    wd3 += (this.a[2] * 32512) >> 15;
     if (wd3 > 12288) wd3 = 12288;
     else if (wd3 < -12288) wd3 = -12288;
-    s.ap[2] = wd3;
+    this.ap[2] = wd3;
 
     // UPPOL1
-    s.sg[0] = s.p[0] >> 15;
-    s.sg[1] = s.p[1] >> 15;
-    wd1 = s.sg[0] === s.sg[1] ? 192 : -192;
-    wd2 = (s.a[1] * 32640) >> 15;
-    s.ap[1] = sat(wd1 + wd2);
-    wd3 = sat(15360 - s.ap[2]);
-    if (s.ap[1] > wd3) s.ap[1] = wd3;
-    else if (s.ap[1] < -wd3) s.ap[1] = -wd3;
+    this.sg[0] = this.p[0] >> 15;
+    this.sg[1] = this.p[1] >> 15;
+    wd1 = this.sg[0] === this.sg[1] ? 192 : -192;
+    wd2 = (this.a[1] * 32640) >> 15;
+    this.ap[1] = sat(wd1 + wd2);
+    wd3 = sat(15360 - this.ap[2]);
+    if (this.ap[1] > wd3) this.ap[1] = wd3;
+    else if (this.ap[1] < -wd3) this.ap[1] = -wd3;
 
     // UPZERO
     wd1 = dx === 0 ? 0 : 128;
-    s.sg[0] = dx >> 15;
+    this.sg[0] = dx >> 15;
     for (let i = 1; i < 7; i++) {
-      s.sg[i] = s.d[i] >> 15;
-      wd2 = s.sg[i] === s.sg[0] ? wd1 : -wd1;
-      wd3 = (s.b[i] * 32640) >> 15;
-      s.bp[i] = sat(wd2 + wd3);
+      this.sg[i] = this.d[i] >> 15;
+      wd2 = this.sg[i] === this.sg[0] ? wd1 : -wd1;
+      wd3 = (this.b[i] * 32640) >> 15;
+      this.bp[i] = sat(wd2 + wd3);
     }
 
     // DELAYA
     for (let i = 6; i > 0; i--) {
-      s.d[i] = s.d[i - 1];
-      s.b[i] = s.bp[i];
+      this.d[i] = this.d[i - 1];
+      this.b[i] = this.bp[i];
     }
     for (let i = 2; i > 0; i--) {
-      s.r[i] = s.r[i - 1];
-      s.p[i] = s.p[i - 1];
-      s.a[i] = s.ap[i];
+      this.r[i] = this.r[i - 1];
+      this.p[i] = this.p[i - 1];
+      this.a[i] = this.ap[i];
     }
 
     // FILTEP
-    wd1 = sat(s.r[1] + s.r[1]);
-    wd1 = (s.a[1] * wd1) >> 15;
-    wd2 = sat(s.r[2] + s.r[2]);
-    wd2 = (s.a[2] * wd2) >> 15;
-    s.sp = sat(wd1 + wd2);
+    wd1 = sat(this.r[1] + this.r[1]);
+    wd1 = (this.a[1] * wd1) >> 15;
+    wd2 = sat(this.r[2] + this.r[2]);
+    wd2 = (this.a[2] * wd2) >> 15;
+    this.sp = sat(wd1 + wd2);
 
     // FILTEZ
     let sz = 0;
     for (let i = 6; i > 0; i--) {
-      wd1 = sat(s.d[i] + s.d[i]);
-      sz += (s.b[i] * wd1) >> 15;
+      wd1 = sat(this.d[i] + this.d[i]);
+      sz += (this.b[i] * wd1) >> 15;
     }
-    s.sz = sat(sz);
+    this.sz = sat(sz);
 
     // PREDIC
-    s.s = sat(s.sp + s.sz);
+    this.s = sat(this.sp + this.sz);
   }
 
   /** Blocs 3L / 3H : adaptation du pas de quantification */

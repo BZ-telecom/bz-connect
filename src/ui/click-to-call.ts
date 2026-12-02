@@ -27,7 +27,7 @@ function dialFromLink(raw: string): string | undefined {
       ? `sip:${user}@${host}`
       : user;
   }
-  const n = v.replace(/[\s().\- ]/g, "");
+  const n = v.replace(/[\s().\u00A0-]/g, "");
   return /^[+\d*#]{2,}$/.test(n) ? n : undefined;
 }
 

@@ -2,11 +2,11 @@
 // REGISTER avec authentification digest, SUBSCRIBE + NOTIFY, appels sortants (réponse
 // automatique, écho de la voix), appel entrant à la demande, mise en attente, DTMF RFC 4733.
 const dgram = require("node:dgram");
-const crypto = require("node:crypto");
+const nodeCrypto = require("node:crypto");
 const { linearToUlaw } = require("../electron/sip-udp.cjs");
 
-const md5 = (s) => crypto.createHash("md5").update(s).digest("hex");
-const rand = () => crypto.randomBytes(6).toString("hex");
+const md5 = (s) => nodeCrypto.createHash("md5").update(s).digest("hex");
+const rand = () => nodeCrypto.randomBytes(6).toString("hex");
 
 function parse(text) {
   const [head, ...rest] = text.split("\r\n\r\n");

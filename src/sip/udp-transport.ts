@@ -14,6 +14,10 @@ export interface UdpTransportOptions {
 let current: UdpTransport | undefined;
 const hooked = new WeakSet<SipBridge>();
 
+function setCurrent(transport: UdpTransport) {
+  current = transport;
+}
+
 function hook(bridge: SipBridge) {
   if (hooked.has(bridge)) return;
   hooked.add(bridge);
@@ -56,7 +60,7 @@ export class UdpTransport implements Transport {
     this.setState(TransportState.Connecting);
     try {
       const { localAddress, localPort } = await this.options.bridge.open(this.options.host, this.options.port);
-      current = this;
+      setCurrent(this);
       this.options.onLocalAddress?.(localAddress, localPort);
       this.setState(TransportState.Connected);
       this.onConnect?.();

@@ -125,7 +125,7 @@ export async function fetchConfig(
 // ------------------------------------------------------------------ formats
 
 export function parseConfigText(text: string): ProvisionedConfig {
-  const t = text.trim().replace(/^﻿/, "");
+  const t = text.trim().replace(/^\uFEFF/, "");
   let cfg: ProvisionedConfig;
   if (t.startsWith("{")) {
     let obj: unknown;
