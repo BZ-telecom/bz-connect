@@ -386,9 +386,12 @@ ipcMain.handle("bz:managed-fetch", async (e, url, init) => {
       (async () => {
         // Never replay credential-bearing POST bodies across redirects, even within the same origin.
         const res = await net.fetch(u.href, { method, headers, body, cache: "no-store", credentials: "omit", redirect: "manual", signal: ctrl.signal });
-        if ((res.status >= 300 && res.status < 400) || res.redirected || (res.url && res.url !== u.href) || (u.pathname.includes("/api/v1/enrollment/requests") && res.url !== u.href)) throw new Error("Reponse refusee");
+        // net.fetch peut laisser res.url vide : c'est alors l'adresse demandee (aucune redirection n'est suivie)
+        const finalUrl = res.url || u.href;
+        if (res.status >= 300 && res.status < 400) throw new Error(`Reponse refusee (redirection HTTP ${res.status})`);
+        if (res.redirected || finalUrl !== u.href) throw new Error("Reponse refusee (adresse finale differente)");
         const text = await res.text();
-        return { status: res.status, body: text.slice(0, 512 * 1024), url: res.url || u.href, contentType: res.headers?.get("content-type") || "" };
+        return { status: res.status, body: text.slice(0, 512 * 1024), url: finalUrl, contentType: res.headers?.get("content-type") || "" };
       })(),
       new Promise((_, reject) => { timer = setTimeout(() => { ctrl.abort(); reject(new Error("Managed fetch timeout")); }, 15000); }),
     ]);

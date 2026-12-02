@@ -22,18 +22,21 @@
           <button id="call-btn" class="round green big" type="button" aria-label="Appeler">
             <svg viewBox="0 0 24 24"><path class="fill" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" /></svg>
           </button>
-          <span class="call-row-spacer"></span>
+          <!-- Parking (module « parking ») : ouvre la fenêtre des places, pastille = appels en attente -->
+          <button id="park-btn" class="vm-btn park-btn" type="button" title="Gardes" aria-label="Gardes" aria-haspopup="dialog" aria-expanded="false" hidden>
+            <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M10 16V8h3a2.5 2.5 0 0 1 0 5h-3" /></svg>
+            <span id="park-btn-badge" class="badge vm-badge" hidden></span>
+          </button>
+          <div id="park-pop" class="park-pop" role="dialog" aria-label="Gardes" hidden>
+            <div class="keys-title"><h2>Gardes</h2><span id="park-pop-count" class="muted small" data-no-i18n></span></div>
+            <div id="park-pop-list" class="keys-park-list"></div>
+          </div>
           </div>
           <p class="desktop-hint">Astuce : tape le numéro au clavier ou colle-le (Ctrl+V), puis <kbd>Entrée</kbd> pour appeler.</p>
           </div>
 
           <!-- Touches programmables (module « blf », src/ui/keys.ts) -->
           <section id="keys-pane" class="keys-pane" aria-label="Touches programmables">
-            <!-- Places de parking (module « parking », src/ui/parking.ts) : juste au-dessus des touches -->
-            <div id="keys-park" class="keys-park" hidden>
-              <div class="keys-title"><h2>Parking</h2><span id="keys-park-count" class="muted small" data-no-i18n></span></div>
-              <div id="keys-park-list" class="keys-park-list"></div>
-            </div>
             <div class="keys-head">
               <div class="keys-title"><h2>Touches BLF</h2><span id="keys-count" class="muted small" data-no-i18n></span></div>
               <div class="keys-actions">
@@ -46,6 +49,16 @@
             </div>
             <p id="keys-hint" class="muted small" hidden>Touche une touche pour la programmer. Crayon à nouveau pour terminer.</p>
             <div id="keys-grid" class="keys-grid"></div>
+            <!-- Ordinateur : les touches sont en pages (pas de défilement) -->
+            <div id="keys-pager" class="keys-pager" hidden>
+              <button id="keys-prev" class="keys-btn" type="button" aria-label="Page précédente" title="Page précédente">
+                <svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6" /></svg>
+              </button>
+              <div id="keys-pages" class="keys-pages"></div>
+              <button id="keys-next" class="keys-btn" type="button" aria-label="Page suivante" title="Page suivante">
+                <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>
+              </button>
+            </div>
           </section>
 
           <!-- Touches masquées (ordinateur) : bande avec les voyants -->

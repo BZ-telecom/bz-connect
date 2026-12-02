@@ -112,6 +112,7 @@
 
 /* Messagerie vocale, appeler */
 .call-row {
+  position: relative; /* ancre de la fenêtre Parking */
   margin-top: 22px;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -156,6 +157,38 @@
 
 .desktop-hint {
   display: none;
+}
+
+/* Bouton Parking (à droite du bouton d'appel) et sa fenêtre */
+.park-btn.has-waiting {
+  color: var(--orange);
+  border-color: rgba(255, 140, 0, 0.6);
+}
+.park-btn[aria-expanded="true"] {
+  color: var(--text);
+  border-color: var(--orange);
+}
+.park-pop {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  width: min(340px, calc(100vw - 32px));
+  max-height: min(420px, 60vh);
+  overflow: auto;
+  padding: 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  text-align: left;
+}
+.park-pop .keys-title {
+  margin-bottom: 10px;
+}
+.park-pop .keys-park-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 @media (hover: hover) {

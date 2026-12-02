@@ -78,7 +78,7 @@ function readForm(): Settings {
     voicemailNumber: get("voicemailNumber") || "*97",
     voicemailBox: get("voicemailBox"),
     parkNumber: get("parkNumber") || "70",
-    parkSlots: get("parkSlots") || "71-78",
+    parkSlots: get("parkSlots") || emptySettings().parkSlots,
     pickupGroup: get("pickupGroup") || "*8",
     pickupPrefix: get("pickupPrefix") || "**",
     debug,

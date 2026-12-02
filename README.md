@@ -2,7 +2,7 @@
 
 **Softphone de BZ Télécom pour FreePBX.** Il remplace le téléphone de bureau sur Windows, Mac, Android, iPhone et dans le navigateur : même poste, mêmes fonctions, partout.
 
-> Version actuelle : **1.4.6** · Une seule base de code en TypeScript pour toutes les plateformes.
+> Version actuelle : **1.4.7** · Une seule base de code en TypeScript pour toutes les plateformes.
 
 ---
 
@@ -42,7 +42,7 @@
 - **Double appel** : 2ᵉ appel entrant, permutation, « Ajouter » un appel
 - **Conférence à 3** (mixage dans l'app, fonctionne avec n'importe quel PBX)
 - **Transfert** direct ou avec annonce (« Parler d'abord »)
-- **Parcage** : onglet Parking avec les places 71-78 ; toucher une place occupée pour reprendre l'appel
+- **Parcage** : onglet Parking avec les places 71-72 par défaut (ou celles du provisioning) ; toucher une place occupée pour reprendre l'appel
 - Appel maintenu en changeant de réseau (Wi-Fi ↔ 4G), reconnexion automatique
 
 ### Poste et présence
@@ -235,6 +235,14 @@ Ajouter un module : créer son fichier dans `src/ui/`, puis une entrée dans `MO
 ---
 
 ## Historique des versions
+
+### 1.4.7 — 1er décembre 2026
+- **Exporter les contacts** (Contacts → Exporter) : vCard (.vcf) ou CSV pour Excel, annuaire de l'entreprise en option ; partage ou copie sur téléphone.
+- **Notification d'appel manqué** avec les boutons **Rappeler** et **Plus tard** (rappel 30 min après, conservé au redémarrage). Windows : boutons du toast ; Mac : boutons de la notification ; web/PWA : notification du service worker ; Android/iOS : fenêtre dans l'app.
+- **Parquer : choix de la place** dans une fenêtre (places occupées grisées), ou « Première place libre ». En appel, toucher une place libre y parque l'appel.
+- **Bouton Parking (P) à droite du bouton d'appel** : pastille du nombre d'appels en attente, fenêtre avec les places (reprendre / parquer).
+- **Places par défaut : 71 et 72.** Si le provisioning donne une liste (`<parking><slots>` dans config.xml, ou touches « parking » du blf.xml), seule cette liste est affichée.
+- Écran d'appel (ordinateur) : plus de barre de défilement, espacements réduits sur les écrans bas.
 
 ### 1.4.6 — 30 novembre 2026
 - **Connexion seulement avec des identifiants valides** : avant d'ouvrir l'app, BZ Connect essaie de s'enregistrer sur le PBX. Refus (401/403/404), PBX injoignable ou sans réponse en 15 s : message d'erreur, rien n'est enregistré, l'écran de connexion reste affiché (l'identifiant reste rempli, le mot de passe est sélectionné) et l'ancien compte éventuel se reconnecte. Vaut pour la connexion principale, la configuration manuelle, les codes QR et l'ajout d'un compte.

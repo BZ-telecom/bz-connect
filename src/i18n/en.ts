@@ -452,8 +452,15 @@ export const EN: Record<string, string> = {
   "Voyants (BLF)": "Busy lamps (BLF)",
   // ---- 0.6 : conférence, parcage, interception, messagerie visuelle, mises à jour
   Parquer: "Park",
+  Garder: "Park",
+  "Parquer l'appel": "Park call",
+  "Garder l'appel": "Park call",
+  "Choisis la place où mettre l'appel en attente.": "Choose the slot to park the call in.",
+  "Première place libre": "First free slot",
+  Occupée: "Busy",
   Conférence: "Conference",
   Parking: "Parking",
+  Gardes: "Parking",
   SMS: "SMS",
   "À venir": "Coming soon",
   "Aucune place de parcage configurée (Réglages → Modifier → Avancé).":
@@ -492,6 +499,7 @@ export const EN: Record<string, string> = {
   "Boîte vocale (messagerie visuelle)": "Mailbox (visual voicemail)",
   "ext@contexte": "ext@context",
   Parcage: "Park",
+  Garde: "Park",
   Places: "Slots",
   "Interception (groupe)": "Pickup (group)",
   "Interception (poste)": "Pickup (extension)",
@@ -537,6 +545,7 @@ export const EN: Record<string, string> = {
   "Touche une touche pour la programmer. Crayon à nouveau pour terminer.": "Tap a key to set it up. Tap the pencil again when done.",
   "Contact": "Contact",
   "Place de parking": "Parking slot",
+  "Place de garde": "Parking slot",
   "Fonction (code *)": "Feature (* code)",
   "Type de touche": "Key type",
   "Libellé": "Label",
@@ -557,6 +566,7 @@ export const EN: Record<string, string> = {
   "Sonne": "Ringing",
   "En appel": "On a call",
   "Appel parqué": "Call parked",
+  "Appel mis en garde": "Call parked",
   "Affichage": "View",
 };
 
@@ -619,6 +629,13 @@ export const EN_PATTERNS: [RegExp, string | ((...m: string[]) => string)][] = [
   [/^Programmer la touche (\d+)$/, "Set up key $1"],
   [/^Code (.+)$/, "Code $1"],
   [/^Place (\d+)$/, "Slot $1"],
+  [/^Parking : (\d+) appel\(s\) en attente$/, "Parking: $1 call(s) waiting"],
+  [/^Gardes : (\d+) appel\(s\) en attente$/, "Parking: $1 call(s) waiting"],
+  [/^Appel mis en garde sur la place (\d+)$/, "Call parked on slot $1"],
+  [/^Garder sur la place (\d+)$/, "Park on slot $1"],
+  [/^Appel parqué sur la place (\d+)$/, "Call parked on slot $1"],
+  [/^Parquer sur la place (\d+)$/, "Park on slot $1"],
+  [/^Place (\d+) : déjà occupée$/, "Slot $1: already taken"],
   [/^Reprendre l'appel parqué sur la place (\d+)$/, "Retrieve the call parked on slot $1"],
   [
     /^Appel parqué — reprends-le dans l'onglet Parking \(places (.+)\)$/,

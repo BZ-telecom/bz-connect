@@ -1,6 +1,7 @@
 {
   "name": "pbx-softphone",
-  "version": "1.4.6",
+  "version": "1.4.7",
+  "author": "Hocine Slimani",
   "private": true,
   "description": "Softphone BZ Connect (BZ Telecom) pour FreePBX - PWA, Capacitor iOS/Android, Electron",
   "type": "module",

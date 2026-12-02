@@ -24,7 +24,7 @@ export interface Settings {
   voicemailNumber: string; // numéro à composer pour la messagerie vocale (FreePBX : *97)
   voicemailBox: string; // boîte vocale « ext@contexte » pour la messagerie visuelle (vide = ext@default)
   parkNumber: string; // parcage : transfert vers ce numéro (FreePBX : 70)
-  parkSlots: string; // places de parcage surveillées (FreePBX : 71-78)
+  parkSlots: string; // places de parcage surveillées (défaut 71-72 ; le provisioning peut en donner d'autres)
   pickupGroup: string; // interception d'un appel du groupe (FreePBX : *8)
   pickupPrefix: string; // interception d'un poste précis : préfixe + extension (FreePBX : **)
   // État du poste (propre au compte)
@@ -87,7 +87,7 @@ export const emptySettings = (): Settings => ({
   voicemailNumber: "*97",
   voicemailBox: "",
   parkNumber: "70",
-  parkSlots: "71-78",
+  parkSlots: "71-72",
   pickupGroup: "*8",
   pickupPrefix: "**",
   dnd: false,
@@ -151,6 +151,7 @@ export interface Account {
 }
 
 const ACCOUNTS_KEY = "pbxphone.accounts";
+const PARK_DEFAULT_KEY = "pbxphone.parkDefault72";
 const ACTIVE_KEY = "pbxphone.activeAccount";
 
 // ---- Secrets chiffrés (app de bureau)
@@ -215,7 +216,19 @@ export function listAccounts(): Account[] {
     writeAccounts(list);
     if (list[0]) writeJson(ACTIVE_KEY, list[0].id);
   }
+  // Ancienne valeur par défaut du parking (71-78) : passe une seule fois au nouveau défaut (71-72).
+  // Le provisioning remettra sa propre liste au prochain rafraîchissement s'il en donne une.
+  let migrated = false;
+  if (!readJson<boolean>(PARK_DEFAULT_KEY)) {
+    for (const a of list)
+      if (a.settings.parkSlots === "71-78") {
+        a.settings = { ...a.settings, parkSlots: emptySettings().parkSlots };
+        migrated = true;
+      }
+    writeJson(PARK_DEFAULT_KEY, true);
+  }
   const accounts = list.map((a) => ({ id: a.id, settings: mapSecrets(withDefaults(a.settings), openValue) }));
+  if (migrated) writeAccounts(accounts);
   // Secrets encore en clair alors que le coffre est disponible : on les chiffre maintenant
   if (
     vault()?.sealSecret &&

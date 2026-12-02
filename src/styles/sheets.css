@@ -409,3 +409,15 @@ html[data-theme="light"] .sheet-backdrop {
     max-height: 88vh;
   }
 }
+
+/* Fenêtre « Parquer l'appel » : choix de la place */
+.park-pick .keys-park-list {
+  margin: 10px 0 12px;
+}
+.park-pick .park-tile:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.park-pick .park-auto {
+  width: 100%;
+}

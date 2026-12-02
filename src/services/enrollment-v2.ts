@@ -2,6 +2,8 @@
 export interface EnrollmentQr { type: 'bzconnect-managed-enrollment'; version: 2; server: string; enrollmentId: string }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
+// Le serveur fixe l'expiration à 10 min selon SON horloge : on tolère un petit décalage avec celle du PC
+const CLOCK_SKEW_MS = 60_000;
 // Access credentials are signed JWTs, unlike the opaque 43-character poll/claim/refresh tokens.
 const ACCESS_JWT = /^[A-Za-z0-9_-]{2,512}\.[A-Za-z0-9_-]{2,2048}\.[A-Za-z0-9_-]{16,512}$/;
 const invalid = (): never => { throw new Error('Invitation gérée invalide'); };
@@ -80,7 +82,8 @@ export class EnrollmentRequest {
   readonly fetcher: typeof fetch;
   readonly timeoutMs: number;
   constructor(invitation: EnrollmentQr, deviceId: string, activate: (session: EnrollmentSession) => Promise<void> | void, fetcher: typeof fetch = fetch, onClaimStart?: () => void, timeoutMs = 15000) {
-    if (!UUID.test(deviceId) || !Number.isFinite(timeoutMs) || timeoutMs <= 0) invalid();
+    if (!UUID.test(deviceId)) throw new Error('Invitation gérée invalide (identifiant d\'appareil non UUID)');
+    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) invalid();
     this.invitation=invitation; this.deviceId=deviceId; this.activate=activate; this.fetcher=fetcher; this.onClaimStart=onClaimStart; this.timeoutMs=timeoutMs;
   }
   cancel(): boolean {
@@ -99,7 +102,12 @@ export class EnrollmentRequest {
     try {
       return await Promise.race([deadline, (async () => {
         const r = await this.fetcher(url, {method:'POST',headers:{Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify(body),credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',signal:this.controller.signal});
-        if (r.status !== expected || r.redirected || (r.url && r.url !== url) || r.headers.get('content-type')?.split(';')[0] !== 'application/json') throw new Error('Réponse de confirmation refusée');
+        if (r.status !== expected || r.redirected || (r.url && r.url !== url) || r.headers.get('content-type')?.split(';')[0] !== 'application/json') {
+          // Diagnostic : code HTTP et code d'erreur du serveur (jamais le corps complet)
+          let code = '';
+          try { const j = JSON.parse((await r.text()).slice(0, 2048)) as { code?: unknown }; if (typeof j.code === 'string' && /^[A-Z_]{2,40}$/.test(j.code)) code = ' ' + j.code; } catch { /* corps illisible */ }
+          throw new Error(`Réponse de confirmation refusée (HTTP ${r.status}${code})`);
+        }
         const text = await r.text();
         if (text.length > 16384) throw new Error('Réponse trop grande');
         return JSON.parse(text) as Record<string,unknown>;
@@ -110,9 +118,22 @@ export class EnrollmentRequest {
     if (this.status !== 'preview') throw new Error('Demande déjà lancée');
     this.status = 'pending';
     try {
-      const p = exact(await this.post('',{enrollmentId:this.invitation.enrollmentId,deviceId:this.deviceId},202),['requestId','pollToken','status','expiresAt']);
+      const reply = await this.post('',{enrollmentId:this.invitation.enrollmentId,deviceId:this.deviceId},202);
+      // Diagnostic sans secret : noms des champs reçus et contrôles qui échouent (jamais le jeton lui-même)
+      const why = (r: Record<string, unknown>): string => {
+        const out = [`champs: ${Object.keys(r).join(',')}`];
+        if (typeof r.requestId !== 'string' || !UUID.test(r.requestId)) out.push('requestId');
+        if (typeof r.pollToken !== 'string' || !TOKEN.test(r.pollToken)) out.push(`pollToken(${typeof r.pollToken === 'string' ? r.pollToken.length : typeof r.pollToken})`);
+        if (r.status !== 'pending') out.push(`status=${String(r.status).slice(0, 20)}`);
+        if (typeof r.expiresAt === 'string') out.push(`expiresAt=${r.expiresAt.slice(0, 40)}`); else out.push('expiresAt absent');
+        return out.join(' ; ');
+      };
+      let p: Record<string, unknown>;
+      try { p = exact(reply,['requestId','pollToken','status','expiresAt']); }
+      catch { throw new Error(`Invitation gérée invalide (${why(reply)})`); }
       const expiry = typeof p.expiresAt === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?Z$/.test(p.expiresAt) ? Date.parse(p.expiresAt) : NaN;
-      if (typeof p.requestId !== 'string' || !UUID.test(p.requestId) || typeof p.pollToken !== 'string' || !TOKEN.test(p.pollToken) || p.status !== 'pending' || !Number.isFinite(expiry) || expiry <= Date.now() || expiry > Date.now()+600000) invalid();
+      if (typeof p.requestId !== 'string' || !UUID.test(p.requestId) || typeof p.pollToken !== 'string' || !TOKEN.test(p.pollToken) || p.status !== 'pending' || !Number.isFinite(expiry) || expiry <= Date.now() || expiry > Date.now()+600000+CLOCK_SKEW_MS)
+        throw new Error(`Invitation gérée invalide (${why(p)} ; heure locale ${new Date().toISOString()})`);
       if (this.controller.signal.aborted) return;
       this.id = p.requestId as string; this.pollToken = p.pollToken as string; this.expires = expiry;
     } catch (e) { if (!this.controller.signal.aborted) this.status = 'expired'; throw e; }
@@ -124,9 +145,10 @@ export class EnrollmentRequest {
     try {
       const p = await this.post('/'+this.id+'/poll',{pollToken:this.pollToken},200);
       if (this.controller.signal.aborted || Date.now() >= this.expires) { this.cancel(); this.status='expired'; return; }
-      if (p.status === 'pending') { exact(p,['status']); return; }
-      exact(p,['status','claimToken']);
-      if (p.status !== 'approved' || typeof p.claimToken !== 'string' || !TOKEN.test(p.claimToken)) invalid();
+      const shape = () => `réponse d'attente : champs ${Object.keys(p).join(',')} ; status=${String(p.status).slice(0, 20)}`;
+      if (p.status === 'pending') { try { exact(p,['status']); } catch { throw new Error(`Invitation gérée invalide (${shape()})`); } return; }
+      try { exact(p,['status','claimToken']); } catch { throw new Error(`Invitation gérée invalide (${shape()})`); }
+      if (p.status !== 'approved' || typeof p.claimToken !== 'string' || !TOKEN.test(p.claimToken)) throw new Error(`Invitation gérée invalide (${shape()})`);
       // After this point the server may consume the claim: the UI must stop offering cancellation.
       this.status = 'claiming'; this.onClaimStart?.();
       const t = exact(await this.post('/'+this.id+'/claim',{pollToken:this.pollToken,claimToken:p.claimToken as string},201),['status','tokenType','sessionId','accessToken','expiresIn','refreshToken','tenantId','userId','deviceId']);

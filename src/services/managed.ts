@@ -138,7 +138,10 @@ async function call(
     } catch {
       /* corps illisible */
     }
-    throw new ManagedError(MESSAGES[res.status] ?? `Erreur du serveur de comptes (${res.status})`, res.status, code);
+    // Diagnostic : requête concernée (sans paramètres), code HTTP et code du serveur
+    const where = path.split("?")[0].replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, "…");
+    const detail = ` (${res.status}${/^[A-Z_]{2,40}$/.test(code) ? " " + code : ""} sur ${where})`;
+    throw new ManagedError((MESSAGES[res.status] ?? "Erreur du serveur de comptes") + detail, res.status, code);
   }
   return res;
 }
@@ -322,7 +325,7 @@ export interface ManagedConfig {
   contacts: { name: string; number: string }[];
   refreshSeconds: number;
   company: string;
-  /** Parking provisionné (vide = valeurs par défaut de l'app : 70 et 71-78) */
+  /** Parking provisionné (vide = valeurs par défaut de l'app : 70 et 71-72) */
   parkNumber: string;
   parkSlots: string;
 }

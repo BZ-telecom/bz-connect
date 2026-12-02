@@ -9,7 +9,7 @@ import { renderHistory } from "./history";
 import { showView } from "./navigation";
 import { keysActive, loadKeys, setKey, slotCount } from "../data/keys";
 import { renderKeys } from "./keys";
-import { allBlfTargets, renderParking } from "./parking";
+import { allBlfTargets } from "./parking";
 
 const BLF_LABEL: Record<BlfState, string> = {
   idle: "Disponible",
@@ -171,7 +171,6 @@ export async function editContact(c: Partial<Contact>) {
 export function afterContactsChanged() {
   phone.setBlfTargets(allBlfTargets());
   renderContacts();
-  renderParking();
   renderHistory();
 }
 
@@ -182,7 +181,6 @@ export function initContacts() {
 
   phone.onBlf = () => {
     if ($("#view-contacts").classList.contains("active")) renderContacts();
-    renderParking();
     renderKeys();
   };
 }

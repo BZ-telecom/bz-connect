@@ -97,6 +97,16 @@ export function setKey(index: number, key: ProgKey | null) {
   saveKeys(slots);
 }
 
+/** Déplace une touche (glisser-déposer) : échange avec la case d'arrivée, vide ou non */
+export function moveKey(from: number, to: number) {
+  const max = maxKeys();
+  if (from === to || from < 0 || to < 0 || (Number.isFinite(max) && (from >= max || to >= max))) return;
+  const slots = loadKeys();
+  while (slots.length <= Math.max(from, to)) slots.push(null);
+  [slots[from], slots[to]] = [slots[to], slots[from]];
+  saveKeys(slots);
+}
+
 /** Remplace toutes les touches (configuration reçue du Compte géré) */
 export function replaceKeys(slots: KeySlots) {
   saveKeys(slots.slice(0, Number.isFinite(maxKeys()) ? maxKeys() : slots.length).map((k) => (k ? clean(k) : null)));

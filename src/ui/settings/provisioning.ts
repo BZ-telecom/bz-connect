@@ -145,7 +145,7 @@ async function applyEnrollment(qr: EnrollmentQr) {
     if (init?.signal?.aborted) throw new DOMException("Aborted", "AbortError");
     const r = await managedFetch(String(url), {method: "POST", headers: {Accept: "application/json", "Content-Type": "application/json"}, body: String(init?.body ?? ""), redirect: init?.redirect});
     if (init?.signal?.aborted) throw new DOMException("Aborted", "AbortError");
-    if (r.url !== String(url) || r.contentType?.split(";")[0].trim().toLowerCase() !== "application/json") throw new Error("Réponse de confirmation refusée");
+    if (r.url !== String(url) || r.contentType?.split(";")[0].trim().toLowerCase() !== "application/json") throw new Error(`Réponse de confirmation refusée (HTTP ${r.status}, ${r.contentType || "sans type"})`);
     const response = new Response(r.body, {status: r.status, headers: {"content-type": r.contentType}});
     Object.defineProperty(response, "url", {value: r.url});
     return response;
@@ -163,7 +163,11 @@ async function applyEnrollment(qr: EnrollmentQr) {
     button.disabled = true;
     button.textContent = "Activation en cours…";
   });
-  try { await request.start(); } catch { toast("Demande de confirmation refusée", 8000); return; }
+  try { await request.start(); } catch (e) {
+    // Le détail (code HTTP, code du serveur) aide le support ; il est aussi gardé dans le journal d'activité
+    toast(`Demande de confirmation refusée : ${(e as Error).message}`, 10000);
+    return;
+  }
   if (request.status !== "pending") return;
   const pending = el("div", "summary");
   pending.append(el("p", undefined, "Compare cet identifiant avec celui du courriel avant de confirmer :"),
@@ -188,7 +192,7 @@ async function applyEnrollment(qr: EnrollmentQr) {
           ? "Appareil autorisé, mais session non enregistrée. Demande une nouvelle confirmation par courriel sur ce même appareil; ne réessaie pas l'ancienne session."
           : claimOutcomeUncertain()
             ? "Résultat incertain. Scanne le même QR pour demander une nouvelle confirmation par courriel sur ce même appareil."
-            : "Confirmation refusée ou expirée";
+            : `Confirmation refusée ou expirée : ${(e as Error).message}`;
       if (open) toast(message, 8000);
       break;
     }
@@ -245,7 +249,7 @@ export async function refreshRemoteConfig(manual: boolean): Promise<boolean> {
     }
     const next: Settings = {
       ...settings,
-      // Parking : la liste du provisioning si elle est donnée, sinon les valeurs par défaut (70, 71-78)
+      // Parking : la liste du provisioning si elle est donnée, sinon les valeurs par défaut (70, 71-72)
       parkNumber: emptySettings().parkNumber,
       parkSlots: emptySettings().parkSlots,
       ...cfg.settings,
