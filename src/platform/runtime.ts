@@ -54,8 +54,8 @@ export interface DesktopBridge {
   /** Compte géré : requête HTTPS au serveur de provisioning faite par Electron (pas de CORS) */
   managedFetch?(
     url: string,
-    init: { method?: "GET" | "POST"; headers?: Record<string, string>; body?: string },
-  ): Promise<{ status: number; body: string }>;
+    init: { method?: "GET" | "POST"; headers?: Record<string, string>; body?: string; redirect?: RequestRedirect },
+  ): Promise<{ status: number; body: string; url?: string; contentType?: string }>;
   /** Appel manqué : notification du système avec les boutons Rappeler et Plus tard */
   notifyMissed?(n: { number: string; name: string; title: string; body: string; callback: string; later: string }): void;
   /** Bouton (ou clic) d'une notification d'appel manqué */

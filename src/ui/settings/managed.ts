@@ -1,6 +1,9 @@
 // Compte géré : connexion, application de la configuration reçue et synchronisation périodique.
 // La partie réseau et les vérifications sont dans src/services/managed.ts.
 
+import type { EnrollmentSession } from "../../services/enrollment-v2";
+import type { EnrollmentQr } from "../../services/enrollment-v2";
+import { savePendingEnrollment, readPendingEnrollment, clearPendingEnrollment } from "../../services/enrollment-recovery";
 import { connect } from "../../app/connection";
 import { phone, setSettings, settings } from "../../app/state";
 import { BRAND } from "../../config/brand";
@@ -12,6 +15,7 @@ import {
   deviceId,
   ManagedError,
   managedActivate,
+  managedEnrollmentSession,
   managedLogin,
   managedLogout,
   managedPull,
@@ -32,7 +36,8 @@ let lastSync = 0;
 let refreshEvery = 300;
 
 function sessionFor(s: Settings): ManagedSession {
-  if (session && session.userId === s.managedUser && session.api === s.managedApi) return session;
+  if (session && session.userId === s.managedUser && session.tenantId === s.managedTenant &&
+    session.deviceId === (s.managedDevice || deviceId()) && session.api === s.managedApi) return session;
   return (session = {
     api: s.managedApi,
     deviceId: s.managedDevice || deviceId(),
@@ -137,8 +142,41 @@ export async function managedActivateSignIn(qr: ActivationQr): Promise<Settings>
   return toSettings({ ...emptySettings(), debug: settings.debug }, cfg, s);
 }
 
+export async function managedEnrollmentSignIn(qr: EnrollmentQr, pair: EnrollmentSession, expectedDevice: string): Promise<Settings> {
+  const s = managedEnrollmentSession(qr.server, pair, expectedDevice);
+  savePendingEnrollment(qr, s);
+  return pendingEnrollmentSettings(qr, s);
+}
+
+async function pendingEnrollmentSettings(qr: EnrollmentQr, s: ManagedSession): Promise<Settings> {
+  s.onRefresh = () => {
+    try { savePendingEnrollment(qr, s); }
+    catch (e) {
+      clearPendingEnrollment(qr, s.deviceId);
+      throw e;
+    }
+  };
+  session = s;
+  const cfg = await managedPull(s, 0);
+  applyExtras(cfg);
+  lastSync = Date.now();
+  return toSettings({ ...emptySettings(), debug: settings.debug }, cfg, s);
+}
+
+export async function retryPendingEnrollment(qr: EnrollmentQr, expectedDevice: string): Promise<Settings | undefined> {
+  const s = readPendingEnrollment(qr, expectedDevice);
+  return s ? pendingEnrollmentSettings(qr, s) : undefined;
+}
+export function finishPendingEnrollment(qr: EnrollmentQr, expectedDevice: string): void {
+  if (session?.api === qr.server + '/api/v1' && session.deviceId === expectedDevice) {
+    session.onRefresh = undefined;
+  }
+  clearPendingEnrollment(qr, expectedDevice);
+}
+
 /** Session perdue (appareil révoqué, compte suspendu, jeton expiré) : on coupe et on demande de se reconnecter. */
 async function sessionLost() {
+  if (isManaged()) clearPendingEnrollment(sessionFor(settings));
   session = undefined;
   setSettings({ ...settings, password: "", managedRefresh: "" });
   saveSettings(settings);
@@ -186,7 +224,8 @@ export function managedSync(manual: boolean): Promise<boolean> {
 /** Déconnexion d'un compte géré : prévenir le serveur (au mieux) */
 export async function managedSignOut(s: Settings) {
   if (!isManaged(s) || !s.managedRefresh) return;
-  await managedLogout(sessionFor(s));
+  const owner = sessionFor(s);
+  try { await managedLogout(owner); } finally { clearPendingEnrollment(owner); }
   session = undefined;
 }
 
