@@ -15,6 +15,7 @@ function service(reply) {
   const context = { exports, require(id) {
     if (id === '../config/brand') return { BRAND: { managedApiUrl: api } };
     if (id === '../platform/runtime') return { desktop };
+    if (id === '../platform/sip-bridge') return { sipBridge: undefined };
     if (id === '../modules/features') return { FEATURES: [] };
     throw Error(`Unexpected import ${id}`);
   }, window: { setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout }, localStorage: storage, crypto: { randomUUID: () => '12345678-1234-4123-8123-123456789abc' }, AbortController: globalThis.AbortController, Response: globalThis.Response, fetch: () => { throw Error('browser fetch used'); }, Date, URL: globalThis.URL };

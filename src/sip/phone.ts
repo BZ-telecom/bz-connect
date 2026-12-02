@@ -159,6 +159,8 @@ export class Phone {
 
   async connect(settings: Settings) {
     await this.disconnect();
+    if (settings.transport === "udp" && !sipBridge)
+      throw new Error("SIP classique UDP indisponible sur cet appareil");
     this.settings = settings;
     this.stopping = false;
 

@@ -4,8 +4,7 @@
 import type { EnrollmentSession } from "../../services/enrollment-v2";
 import type { EnrollmentQr } from "../../services/enrollment-v2";
 import { savePendingEnrollment, readPendingEnrollment, clearPendingEnrollment } from "../../services/enrollment-recovery";
-import { connect } from "../../app/connection";
-import { phone, setSettings, settings } from "../../app/state";
+import { phone, setSettings, settings, settingsGeneration } from "../../app/state";
 import { BRAND } from "../../config/brand";
 import { setDirectory } from "../../data/contacts";
 import { replaceKeys, type KeySlots, type ProgKey } from "../../data/keys";
@@ -32,8 +31,12 @@ export const isManaged = (s: Settings = settings) => !!s.managedApi && !!s.manag
 
 let session: ManagedSession | undefined; // garde le jeton d'accès en mémoire entre deux synchronisations
 let running: Promise<boolean> | undefined;
+let runningSettings: Settings | undefined;
+let runningGeneration: number | undefined;
 let lastSync = 0;
 let refreshEvery = 300;
+const sipFields = ["username", "authUser", "password", "domain", "wssUrl", "transport", "sipServer"] as const;
+const ownerOf = (s: Settings) => JSON.stringify([s.managedApi, s.managedTenant, s.managedUser, s.managedDevice]);
 
 function sessionFor(s: Settings): ManagedSession {
   if (session && session.userId === s.managedUser && session.tenantId === s.managedTenant &&
@@ -63,14 +66,14 @@ function toSettings(base: Settings, cfg: ManagedConfig, s: ManagedSession): Sett
   return {
     ...base,
     displayName: cfg.displayName || base.displayName,
-    username: cfg.sipUsername,
-    authUser: "",
+    username: cfg.extension,
+    authUser: cfg.sipUsername,
     password: cfg.sipPassword,
     ha1: "",
     domain: cfg.domain,
     wssUrl: cfg.wssUrl,
-    transport: "wss",
-    sipServer: "",
+    transport: cfg.transport,
+    sipServer: cfg.sipServer,
     provisioningUrl: "",
     locked: true,
     managedApi: s.api,
@@ -188,12 +191,22 @@ async function sessionLost() {
 /** Recharge la configuration du Compte géré. Renvoie true si quelque chose a changé. */
 export function managedSync(manual: boolean): Promise<boolean> {
   if (!isManaged() || !settings.managedRefresh) return Promise.resolve(false);
-  return (running ??= (async () => {
-    const s = sessionFor(settings);
+  if (running && runningSettings === settings && runningGeneration === settingsGeneration) return running;
+  // A replacement account (even A → B → A) must not inherit an in-flight pull.
+  if (running) session = undefined;
+  const current = settings;
+  const generation = settingsGeneration;
+  runningSettings = current;
+  runningGeneration = generation;
+  const task = (async () => {
+    const owner = ownerOf(current);
+    const s = sessionFor(current);
     try {
-      const cfg = await managedPull(s, settings.managedRevision);
+      const cfg = await managedPull(s, current.managedRevision);
+      // A previous account's in-flight response must not overwrite the replacement account.
+      if (settingsGeneration !== generation || settings !== current || ownerOf(settings) !== owner || settings.managedRefresh !== current.managedRefresh && settings.managedRefresh !== s.refreshToken) return false;
       const next = toSettings(settings, cfg, s);
-      const sipChanged = (["username", "password", "domain", "wssUrl"] as const).some((k) => next[k] !== settings[k]);
+      const sipChanged = sipFields.some((k) => next[k] !== settings[k]);
       const changed = cfg.revision !== settings.managedRevision || sipChanged;
       setSettings(next);
       saveSettings(settings);
@@ -203,22 +216,33 @@ export function managedSync(manual: boolean): Promise<boolean> {
         fillForm(settings);
         renderIdentity();
       }
-      if (sipChanged && !phone.allCalls.length) await connect();
+      // SIP transport changes need an explicit restart; connecting here can race call admission.
+      if (sipChanged) toast("Configuration SIP mise à jour — redémarre l'application après tes appels", 8000);
       if (manual) toast(changed ? "Configuration mise à jour" : "Configuration déjà à jour");
       return changed;
     } catch (e) {
+      if (settingsGeneration !== generation || runningSettings !== current || runningGeneration !== generation) return false;
       // Le jeton de rafraîchissement a pu changer avant l'erreur : il faut garder le nouveau
-      if (s.refreshToken !== settings.managedRefresh) {
+      if (settings === current && ownerOf(settings) === owner && settings.managedRefresh === current.managedRefresh && s.refreshToken !== settings.managedRefresh) {
         setSettings({ ...settings, managedRefresh: s.refreshToken });
         saveSettings(settings);
       }
-      if (e instanceof ManagedError && e.sessionLost) await sessionLost();
+      if (e instanceof ManagedError && e.sessionLost && runningSettings === current && runningGeneration === generation &&
+          settingsGeneration === generation + (settings === current ? 0 : 1) && session === s && ownerOf(settings) === owner &&
+          (settings === current || settings.managedRefresh === s.refreshToken && s.refreshToken !== current.managedRefresh) &&
+          (settings.managedRefresh === current.managedRefresh || settings.managedRefresh === s.refreshToken)) await sessionLost();
       else if (manual) toast((e as Error).message, 6000);
       return false;
     } finally {
-      running = undefined;
+      if (runningSettings === current && runningGeneration === generation) {
+        running = undefined;
+        runningSettings = undefined;
+        runningGeneration = undefined;
+      }
     }
-  })());
+  })();
+  running = task;
+  return task;
 }
 
 /** Déconnexion d'un compte géré : prévenir le serveur (au mieux) */
