@@ -6,7 +6,7 @@
 
 const dgram = require("node:dgram");
 const dns = require("node:dns/promises");
-const crypto = require("node:crypto");
+const nodeCrypto = require("node:crypto");
 
 const KEEPALIVE_MS = 25_000; // garde la translation NAT ouverte entre deux enregistrements
 const FRAME = 160; // 20 ms en unites d'horloge RTP (8000 Hz, aussi pour G.722)
@@ -37,9 +37,9 @@ class RtpSession {
     this.remote = undefined; // { address, port }
     this.payloadType = 0;
     this.dtmfType = 101;
-    this.ssrc = crypto.randomBytes(4).readUInt32BE(0);
-    this.seq = crypto.randomBytes(2).readUInt16BE(0);
-    this.timestamp = crypto.randomBytes(4).readUInt32BE(0);
+    this.ssrc = nodeCrypto.randomBytes(4).readUInt32BE(0);
+    this.seq = nodeCrypto.randomBytes(2).readUInt16BE(0);
+    this.timestamp = nodeCrypto.randomBytes(4).readUInt32BE(0);
     this.marker = true;
     this.sending = true;
     this.dtmfBusy = Promise.resolve();

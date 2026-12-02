@@ -98,7 +98,7 @@ export function effectiveLang(l: Lang): "fr" | "en" {
 
 /** Numéro à 7 chiffres (« 666-6663 ») : on ajoute l'indicatif régional choisi (« 418 6666663 »). */
 export function withAreaCode(number: string, areaCode: string): string {
-  const digits = number.replace(/[\s().\-]/g, "");
+  const digits = number.replace(/[\s().-]/g, "");
   // +1 suivi d'un numéro nord-américain (appels reçus, liens tel:) : composer sans le +1
   if (/^\+1\d{10}$/.test(digits)) return digits.slice(2);
   return /^\d{3}$/.test(areaCode) && /^\d{7}$/.test(digits) ? areaCode + digits : number;

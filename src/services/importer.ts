@@ -105,7 +105,7 @@ function csvRows(text: string): string[][] {
 }
 
 export function parseCsv(text: string): ImportedContact[] {
-  const rows = csvRows(text.replace(/^﻿/, ""));
+  const rows = csvRows(text.replace(/^\uFEFF/, ""));
   if (rows.length < 2) return [];
   const head = rows[0].map((h) => h.trim().toLowerCase());
   const col = (...names: RegExp[]) => head.findIndex((h) => names.some((n) => n.test(h)));

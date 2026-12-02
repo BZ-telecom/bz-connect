@@ -5,7 +5,7 @@ const dgram = require("node:dgram");
 const dns = require("node:dns/promises");
 const fs = require("node:fs");
 const path = require("node:path");
-const crypto = require("node:crypto");
+const nodeCrypto = require("node:crypto");
 
 const [host = "sip04.bztelecom.ca", from = "5060", to = "5300"] = process.argv.slice(2);
 const out = [];
@@ -13,7 +13,7 @@ const log = (s) => {
   out.push(s);
   console.log(s);
 };
-const rand = () => crypto.randomBytes(5).toString("hex");
+const rand = () => nodeCrypto.randomBytes(5).toString("hex");
 
 (async () => {
   log(`Recherche du port SIP de ${host}, ports ${from} a ${to} (${new Date().toISOString()})`);
