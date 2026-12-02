@@ -63,14 +63,14 @@ function toSettings(base: Settings, cfg: ManagedConfig, s: ManagedSession): Sett
   return {
     ...base,
     displayName: cfg.displayName || base.displayName,
-    username: cfg.sipUsername,
-    authUser: "",
+    username: cfg.extension,
+    authUser: cfg.sipUsername,
     password: cfg.sipPassword,
     ha1: "",
     domain: cfg.domain,
     wssUrl: cfg.wssUrl,
-    transport: "wss",
-    sipServer: "",
+    transport: cfg.transport,
+    sipServer: cfg.sipServer,
     provisioningUrl: "",
     locked: true,
     managedApi: s.api,
@@ -193,7 +193,7 @@ export function managedSync(manual: boolean): Promise<boolean> {
     try {
       const cfg = await managedPull(s, settings.managedRevision);
       const next = toSettings(settings, cfg, s);
-      const sipChanged = (["username", "password", "domain", "wssUrl"] as const).some((k) => next[k] !== settings[k]);
+      const sipChanged = (["username", "authUser", "password", "domain", "wssUrl", "transport", "sipServer"] as const).some((k) => next[k] !== settings[k]);
       const changed = cfg.revision !== settings.managedRevision || sipChanged;
       setSettings(next);
       saveSettings(settings);

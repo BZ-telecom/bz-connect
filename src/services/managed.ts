@@ -14,6 +14,7 @@
 import { BRAND } from "../config/brand";
 import type { EnrollmentSession } from "./enrollment-v2";
 import { desktop } from "../platform/runtime";
+import { sipBridge } from "../platform/sip-bridge";
 import { FEATURES, type FeatureFlags } from "../modules/features";
 
 const NS = "urn:bztelecom:provisioning:1";
@@ -319,6 +320,8 @@ export interface ManagedConfig {
   sipUsername: string;
   sipPassword: string;
   domain: string;
+  transport: "wss" | "udp";
+  sipServer: string;
   wssUrl: string;
   features: FeatureFlags;
   keys: { position: number; type: ManagedKeyType; label: string; target: string }[];
@@ -353,6 +356,25 @@ const child = (el: Element | undefined | null, name: string) =>
   el ? [...el.children].find((c) => c.namespaceURI === NS && c.localName === name) : undefined;
 const text = (el: Element | undefined | null, name: string) => child(el, name)?.textContent?.trim() ?? "";
 
+/** Only a published, explicit SIP endpoint may select a transport. */
+export function managedSipSettings(transport: string, domain: string, websocket: string) {
+  if (transport === "UDP") {
+    if (!sipBridge) throw new ManagedError("SIP classique UDP indisponible sur cet appareil");
+    if (websocket) throw new ManagedError("WebSocket invalide pour SIP classique UDP");
+    // Keep the published authority byte-for-byte; do not infer a port or WSS endpoint.
+    const parts = domain.split(":");
+    const hostname = parts[0];
+    if (domain.length < 1 || domain.length > 253 || parts.length > 2 ||
+      hostname.split(".").some((label) => label.length > 63 || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label)) ||
+      (parts.length === 2 && (!/^[1-9][0-9]{0,4}$/.test(parts[1]) || Number(parts[1]) > 65535)))
+      throw new ManagedError("Domaine SIP classique invalide");
+    return { transport: "udp" as const, domain, sipServer: domain, wssUrl: "" };
+  }
+  if (transport !== "WSS") throw new ManagedError("Transport SIP non pris en charge");
+  if (!/^wss:\/\/[^\s/]+/i.test(websocket)) throw new ManagedError("Adresse WebSocket invalide");
+  return { transport: "wss" as const, domain, sipServer: "", wssUrl: websocket };
+}
+
 /** Droits : chaque booléen doit être explicite ; un droit absent ou invalide est refusé. */
 function parseFeatures(el: Element): FeatureFlags {
   const out = {} as FeatureFlags;
@@ -383,12 +405,7 @@ export async function managedPull(s: ManagedSession, knownRevision: number): Pro
   const contactsEl = parseXml(contactsTxt, "contacts", s, rev);
 
   const sip = child(config, "sip");
-  if (text(sip, "transport") !== "WSS")
-    throw new ManagedError(
-      "Ce poste est en SIP classique : le Compte géré ne le gère pas encore. Connecte-toi avec extension@serveur:port",
-    );
-  const wssUrl = text(sip, "websocket");
-  if (!/^wss:\/\/[^\s/]+/i.test(wssUrl)) throw new ManagedError("Adresse WebSocket invalide");
+  const sipSettings = managedSipSettings(text(sip, "transport"), text(sip, "domain"), text(sip, "websocket"));
 
   // Mot de passe SIP : seulement par cette route, jamais dans le XML
   let credRes: Response;
@@ -400,10 +417,14 @@ export async function managedPull(s: ManagedSession, knownRevision: number): Pro
     throw e;
   }
   const cred = await json<{ username: string; password: string; domain: string; revision: number; deviceId: string }>(credRes);
-  if (cred.deviceId !== s.deviceId || cred.revision !== rev || !cred.username || !cred.password)
+  if (cred.deviceId !== s.deviceId || cred.revision !== rev || !cred.username?.trim() || !cred.password)
     throw new ManagedError("Identifiants SIP invalides");
+  if (cred.domain && cred.domain !== sipSettings.domain)
+    throw new ManagedError("Domaine des identifiants SIP différent de la configuration");
 
   const account = child(config, "account");
+  const extension = text(account, "extension");
+  if (!extension) throw new ManagedError("Extension SIP invalide");
   const keys = [...blf.children]
     .filter((k) => k.namespaceURI === NS && k.localName === "key")
     .map((k) => ({
@@ -427,11 +448,10 @@ export async function managedPull(s: ManagedSession, knownRevision: number): Pro
   return {
     revision: rev,
     displayName: text(account, "displayName"),
-    extension: text(account, "extension"),
+    extension,
     sipUsername: cred.username,
     sipPassword: cred.password,
-    domain: cred.domain || text(sip, "domain"),
-    wssUrl,
+    ...sipSettings,
     features: parseFeatures(featuresEl),
     keys,
     contacts,
