@@ -23,6 +23,12 @@
         Call bzRestoreWindow
       ${EndIf}
     !endif
+    ; electron-builder 26 : _CHECK_APP_RUNNING lit $IsPowerShellAvailable, que
+    ; seule IS_POWERSHELL_AVAILABLE déclare et calcule. electron-builder saute
+    ; cette étape quand customCheckAppRunning existe : on la fait donc ici.
+    !ifmacrodef IS_POWERSHELL_AVAILABLE
+      !insertmacro IS_POWERSHELL_AVAILABLE
+    !endif
     !insertmacro _CHECK_APP_RUNNING
   !macroend
 

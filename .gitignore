@@ -26,3 +26,9 @@ scripts/test-tel-picker.txt
 .idea/
 .vscode/
 Thumbs.db
+
+# Rapports d'audit npm (scripts/audit-npm.cmd, corriger-vulnerabilites*.cmd)
+audit-npm*.json
+audit-npm-ls.txt
+audit-node.txt
+verif-deps-*.txt
