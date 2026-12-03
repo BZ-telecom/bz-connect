@@ -34,6 +34,10 @@ export interface MiniCallState {
   held: boolean;
   /** Le bouton Attente est disponible (pas en conférence) */
   canHold: boolean;
+  /** Appel entrant qui sonne : carte « Appel entrant » (Répondre / Refuser) si l'app est réduite */
+  ringing?: boolean;
+  /** Initiales affichées dans le rond de la carte d'appel entrant */
+  initials?: string;
 }
 
 /** Fonctions exposées par electron/preload.cjs (app de bureau uniquement). */
@@ -62,10 +66,11 @@ export interface DesktopBridge {
   onMissedAction?(cb: (action: "callback" | "later" | "open", number: string, name: string) => void): void;
   /** Mini-fenêtre d'appel (app réduite) : état de l'appel en cours, ou null s'il n'y en a pas */
   setCallState?(state: MiniCallState | null): void;
-  /** Bouton de la mini-fenêtre : "mute", "hold" ou "hangup" (« afficher » est géré par Electron) */
+  /** Bouton de la mini-fenêtre ("mute", "hold", "hangup" ; « afficher » est géré par Electron)
+   *  ou de la carte d'appel entrant ("answer", "decline") */
   /** Hauteurs des 5 barres de l'égaliseur (0 à 1) pour la mini-fenêtre ; null = pas de son */
   miniLevels?(levels: number[] | null): void;
-  onMiniAction?(cb: (action: "mute" | "hold" | "hangup") => void): void;
+  onMiniAction?(cb: (action: "mute" | "hold" | "hangup" | "answer" | "decline") => void): void;
   sip?: SipBridge;
 }
 

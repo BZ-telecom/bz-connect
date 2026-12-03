@@ -152,18 +152,18 @@ function renderCalls() {
     $<HTMLButtonElement>("#transfer-finish").disabled = !active;
   }
 
-  // Mini-fenêtre flottante (app de bureau réduite) : pas pour un appel entrant qui sonne,
-  // la fenêtre principale revient déjà au premier plan dans ce cas
-  const mini: MiniCallState | null = ringingIn
-    ? null
-    : {
-        name: $("#call-name").textContent || displayName(c),
-        number: $("#call-number").textContent || "",
-        since: active ? c.startedAt : undefined,
-        muted: c.muted,
-        held: c.held,
-        canHold: !inConf,
-      };
+  // App de bureau réduite : mini-fenêtre pendant l'appel ; pour un appel entrant qui sonne,
+  // carte « Appel entrant » (Répondre ramène la fenêtre), comme Teams
+  const mini: MiniCallState = {
+    name: $("#call-name").textContent || displayName(c),
+    number: $("#call-number").textContent || "",
+    since: active ? c.startedAt : undefined,
+    muted: c.muted,
+    held: c.held,
+    canHold: !inConf,
+    ringing: ringingIn,
+    initials: initials(c),
+  };
   desktop?.setCallState?.(mini);
 
   // Bandeau quand l'écran est réduit
@@ -248,8 +248,9 @@ export function initCallScreen() {
     silentRing = claim.silent;
     minimized = false;
     renderCalls();
-    if (!claim.native) notifyIncoming(c);
-    desktop?.showWindow();
+    // App de bureau : la carte « Appel entrant » d'Electron remplace la notification du système
+    if (!claim.native && !desktop?.setCallState) notifyIncoming(c);
+    desktop?.showWindow(); // ramène la fenêtre, sauf si l'app est réduite (carte d'appel entrant)
   };
 
   // Retour dans l'app pendant que ça sonne : l'app reprend la sonnerie à la place de la notification
@@ -361,11 +362,18 @@ export function initCallScreen() {
     }
   });
 
-  // Boutons de la mini-fenêtre flottante : mêmes actions que l'écran d'appel
+  // Boutons de la mini-fenêtre flottante et de la carte d'appel entrant : mêmes actions que l'écran d'appel
   desktop?.onMiniAction?.((a) => {
     if (a === "mute") $("#btn-mute").click();
     else if (a === "hold") $("#btn-hold").click();
     else if (a === "hangup") $("#btn-decline").click();
+    // Carte d'appel entrant : seulement si l'appel sonne encore
+    else if (a === "answer" || a === "decline") {
+      const c = phone.call;
+      if (c?.direction !== "in" || c.state !== "ringing") return;
+      if (a === "answer") $("#btn-answer").click();
+      else $("#btn-decline").click();
+    }
   });
 
   $("#btn-mute").addEventListener("click", () => {

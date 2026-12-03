@@ -347,6 +347,7 @@ ipcMain.on("bz:open", (e, value) => {
 ipcMain.on("bz:theme", (_e, theme) => {
   miniTheme = theme === "light" ? "light" : "dark";
   sendMini();
+  sendIncoming();
   if (!win || process.platform === "darwin") return;
   const light = theme === "light";
   try {
@@ -450,7 +451,77 @@ let callState = null; // etat envoye par l'app (src/ui/call/screen.ts), null = a
 let miniTheme = "dark"; // theme de l'app (bz:theme) : la mini-fenetre le suit
 let miniPos; // position choisie par l'utilisateur (deplacement a la souris), gardee pour la session
 
-const miniWanted = () => !!callState && !!win && (win.isMinimized() || !win.isVisible());
+const appHidden = () => !!win && (win.isMinimized() || !win.isVisible());
+// Appel entrant qui sonne : carte « Appel entrant » (incoming-call.html) au lieu de la fenetre complete
+const incomingWanted = () => !!callState?.ringing && appHidden();
+const miniWanted = () => !!callState && !callState.ringing && appHidden();
+
+// ------------------------------------------------------------------ Carte d'appel entrant
+// Comme Teams : quand BZ Connect est reduit (ou dans la zone de notification), un appel entrant
+// affiche seulement la carte d'appel de l'app, en bas a droite et toujours visible, sans prendre
+// le focus. Repondre ramene la fenetre ; Refuser ou fin de la sonnerie la ferment (l'app affiche
+// ensuite la notification « Appel manque »).
+let incoming;
+function createIncoming() {
+  const W = 340;
+  const H = 300;
+  const area = screen.getPrimaryDisplay().workArea;
+  incoming = new BrowserWindow({
+    width: W,
+    height: H,
+    x: area.x + area.width - W - 14,
+    y: area.y + area.height - H - 14,
+    frame: false,
+    resizable: false,
+    maximizable: false,
+    minimizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    show: false,
+    transparent: process.platform !== "linux",
+    backgroundColor: process.platform === "linux" ? (miniTheme === "light" ? "#ffffff" : "#141417") : "#00000000",
+    hasShadow: false,
+    title: "BZ Connect",
+    icon: ICON,
+    webPreferences: {
+      preload: path.join(__dirname, "mini-preload.cjs"),
+      contextIsolation: true,
+      sandbox: true,
+    },
+  });
+  incoming.setAlwaysOnTop(true, "screen-saver");
+  incoming.setVisibleOnAllWorkspaces?.(true, { visibleOnFullScreen: true });
+  incoming.loadFile(path.join(__dirname, "incoming-call.html"));
+  incoming.webContents.on("did-finish-load", () => sendIncoming());
+  incoming.on("closed", () => (incoming = undefined));
+}
+
+function sendIncoming() {
+  if (!incoming || incoming.isDestroyed() || !callState?.ringing) return;
+  incoming.webContents.send("bz:mini-state", {
+    ...callState,
+    theme: miniTheme,
+    labels: {
+      incoming: L("Appel entrant", "Incoming call"),
+      answer: L("Repondre", "Answer"),
+      decline: L("Refuser", "Decline"),
+    },
+  });
+}
+
+function updateIncoming() {
+  if (!incomingWanted()) {
+    if (incoming && !incoming.isDestroyed()) incoming.hide();
+    return;
+  }
+  if (!incoming || incoming.isDestroyed()) createIncoming();
+  sendIncoming();
+  if (!incoming.isVisible()) {
+    if (incoming.webContents.isLoading()) incoming.once("ready-to-show", () => incomingWanted() && incoming?.showInactive());
+    else incoming.showInactive(); // sans voler le focus du logiciel en cours
+  }
+}
 
 function createMini() {
   const W = 380;
@@ -511,6 +582,7 @@ function sendMini() {
 }
 
 function updateMini() {
+  updateIncoming();
   if (!miniWanted()) {
     if (mini && !mini.isDestroyed()) mini.hide();
     return;
@@ -535,15 +607,28 @@ ipcMain.on("bz:mini-levels", (e, levels) => {
   mini.webContents.send("bz:mini-levels", Array.isArray(levels) ? levels.slice(0, 5).map(Number) : null);
 });
 
-// Boutons de la mini-fenetre
+// Boutons de la mini-fenetre et de la carte d'appel entrant
 ipcMain.on("bz:mini-action", (e, action) => {
-  if (!mini || e.sender !== mini.webContents) return;
   const a = String(action);
+  if (incoming && !incoming.isDestroyed() && e.sender === incoming.webContents) {
+    if (a !== "answer" && a !== "decline") return;
+    win?.webContents.send("bz:mini-action", a);
+    if (a === "answer") show(); // on repond : la fenetre de l'app revient
+    else incoming.hide();
+    return;
+  }
+  if (!mini || e.sender !== mini.webContents) return;
   if (a === "show") show();
   else if (["mute", "hold", "hangup"].includes(a)) win?.webContents.send("bz:mini-action", a);
 });
 
 ipcMain.on("bz:show", () => {
+  // Appel entrant alors que l'app est reduite : la carte d'appel suffit, la fenetre reste reduite
+  if (incomingWanted()) {
+    updateMini();
+    win?.flashFrame(true);
+    return;
+  }
   show();
   win?.flashFrame(true);
 });
