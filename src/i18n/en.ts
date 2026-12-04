@@ -203,6 +203,8 @@ export const EN: Record<string, string> = {
   DND: "DND",
   "DND activé : tes appels vont à la messagerie vocale": "DND on: your calls go to voicemail",
   "DND désactivé": "DND off",
+  "Désactiver": "Turn off",
+  "Désactiver Ne pas déranger": "Turn off Do not disturb",
   Déconnecté: "Signed out",
   "État inconnu": "Unknown status",
   "En ligne": "On a call",

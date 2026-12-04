@@ -6,6 +6,12 @@
             <button type="button" data-pane="keys">Touches</button>
           </div>
           <div class="dialer">
+          <!-- Ne pas déranger : bandeau affiché seulement quand le DND est actif -->
+          <button id="dnd-banner" class="dnd-banner" type="button" hidden title="Désactiver Ne pas déranger">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M7.5 12h9" /></svg>
+            <span class="dnd-banner-text">Ne pas déranger</span>
+            <span class="dnd-banner-off">Désactiver</span>
+          </button>
           <div class="identity" id="my-identity"></div>
           <div class="number-row">
             <input id="number" inputmode="tel" autocomplete="off" placeholder="Numéro ou poste" />

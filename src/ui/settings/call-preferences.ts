@@ -48,7 +48,9 @@ export function renderCallPreferences(panel = activePanel) {
   const has = isComplete(settings);
   const parking = has && isEnabled("parking");
   const voicemail = has && isEnabled("voicemail");
-  $<HTMLFormElement>("#call-preferences").hidden = panel !== "choices" || (!parking && !voicemail);
+  // Carte « Gardes et boîte vocale » retirée de l'affichage (demande du 4 décembre).
+  // Les valeurs enregistrées restent utilisées ; le code est gardé pour la réactiver au besoin.
+  $<HTMLFormElement>("#call-preferences").hidden = true;
   $("#parking-preferences").hidden = !parking;
   $("#voicemail-preferences").hidden = !voicemail;
   $<HTMLInputElement>("#voicemail-preference").required = voicemail;

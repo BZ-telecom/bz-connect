@@ -65,6 +65,8 @@ export function initPreferences() {
 
   $("#pref-dnd").addEventListener("change", (e) => void setDnd((e.target as HTMLInputElement).checked));
 
+  $("#dnd-banner").addEventListener("click", () => void setDnd(false));
+
   $("#pref-forward").addEventListener("click", () => void forwardSheet());
 
   $("#pref-accounts").addEventListener("click", () => void accountsSheet());

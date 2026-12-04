@@ -109,6 +109,10 @@ export function renderRegText() {
     tag = el("span", "dnd-tag", "DND");
     pill.append(tag);
   } else if (!settings.dnd) tag?.remove();
+  // Clavier teinté en rouge + bandeau tant que le DND est actif
+  document.body.classList.toggle("dnd-on", settings.dnd);
+  const banner = document.querySelector<HTMLButtonElement>("#dnd-banner");
+  if (banner) banner.hidden = !settings.dnd;
 }
 
 export function renderLine() {

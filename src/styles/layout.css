@@ -434,3 +434,27 @@ html[data-theme="light"] .side-act.danger {
     max-height: 64px;
   }
 }
+
+/* Étiquette « Dev » : onglet en cours de développement (SMS) */
+.dev-tag {
+  position: absolute;
+  top: 3px;
+  left: calc(50% + 8px);
+  background: var(--orange-deep);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1;
+  border-radius: 999px;
+  padding: 3px 6px;
+  pointer-events: none;
+}
+@media (min-width: 1024px) {
+  .dev-tag {
+    position: static;
+    margin-left: auto;
+    font-size: 10px;
+  }
+}
