@@ -38,6 +38,7 @@ test('only canonical managed routes reach the network', async () => {
   const base = 'https://bzconnect01.bztelecom.ca/api/v1/';
   const routes = ['auth/activate','auth/login','auth/mfa','auth/refresh','auth/logout',
     'devices/123e4567-e89b-42d3-a456-426614174000/force-sync',
+    'devices/123e4567-e89b-42d3-a456-426614174000/revoke',
     'provisioning/sip-credentials','provisioning/config.xml?revision=1',
     'provisioning/features.xml?revision=2','provisioning/blf.xml?revision=3',
     'provisioning/contacts.xml?revision=4','enrollment/requests',

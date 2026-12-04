@@ -368,7 +368,7 @@ ipcMain.handle("bz:managed-fetch", async (e, url, init) => {
   const u = new URL(raw);
   const prefix = "https://bzconnect01.bztelecom.ca/api/v1/";
   const route = raw.startsWith(prefix) ? raw.slice(prefix.length) : "";
-  const allowed = /^(?:auth\/(?:activate|login|mfa|refresh|logout)|devices\/[0-9a-f-]{36}\/force-sync|provisioning\/sip-credentials|enrollment\/requests(?:\/[0-9a-f-]{36}\/(?:poll|claim))?)$/.test(route)
+  const allowed = /^(?:auth\/(?:activate|login|mfa|refresh|logout)|devices\/[0-9a-f-]{36}\/(?:force-sync|revoke)|provisioning\/sip-credentials|enrollment\/requests(?:\/[0-9a-f-]{36}\/(?:poll|claim))?)$/.test(route)
     || /^provisioning\/(?:config|features|blf|contacts)\.xml\?revision=[0-9]+$/.test(route);
   // Compare the original bytes as well: URL parsing normalizes ports, dot segments and backslashes.
   if (!allowed || u.href !== raw || u.origin !== "https://bzconnect01.bztelecom.ca" || u.hash || u.username || u.password) throw new Error("Adresse refusee");

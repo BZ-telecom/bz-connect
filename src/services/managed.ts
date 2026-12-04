@@ -275,8 +275,9 @@ export async function managedActivate(qr: ActivationQr): Promise<ManagedSession>
     return await attempt(deviceId());
   } catch (e) {
     if (!(e instanceof ManagedError)) throw e;
-    // Cet appareil a déjà été activé sur ce serveur (réactivation, réinstallation) : le serveur refuse
-    // sans consommer le code, on réessaie une fois avec un nouvel identifiant d'appareil
+    // Identifiant déjà connu du serveur : cas de secours seulement (déconnexion faite hors ligne,
+    // réinstallation, ancienne version). Normalement, la déconnexion révoque l'appareil et prépare
+    // elle-même un identifiant neuf (managedLogout). Le code n'est pas consommé : on réessaie une fois.
     if (e.code === "REVISION_CONFLICT") return attempt(newDeviceId());
     if (e.code === "ACTIVATION_CONSUMED")
       throw new ManagedError("Ce code d'activation a déjà été utilisé : demande un nouveau code", e.status, e.code);
@@ -301,9 +302,30 @@ async function access(s: ManagedSession): Promise<string> {
   return s.accessToken!;
 }
 
+/**
+ * Déconnexion d'un compte géré : révoque cet appareil sur le serveur pour libérer sa place
+ * dans le quota d'appareils du compte, puis ferme la session.
+ *
+ * Le serveur refuse de réactiver un identifiant d'appareil déjà connu, même révoqué :
+ * après une révocation réussie, la prochaine activation de cette installation part donc
+ * d'un identifiant neuf. Il ne coûte aucune place, l'ancien appareil étant révoqué.
+ */
 export async function managedLogout(s: ManagedSession) {
+  let token: string;
   try {
-    await call(s.api, "/auth/logout", { body: { deviceId: s.deviceId }, token: await access(s) });
+    token = await access(s);
+  } catch {
+    return; /* hors ligne ou session déjà révoquée : rien d'autre à faire */
+  }
+  try {
+    await call(s.api, `/devices/${s.deviceId}/revoke`, { body: { reason: "Déconnexion depuis BZ Connect" }, token });
+    if (s.deviceId === deviceId()) newDeviceId();
+    return; // la révocation ferme aussi les sessions de cet appareil
+  } catch {
+    /* révocation impossible (réseau, ancien serveur) : simple fermeture de session */
+  }
+  try {
+    await call(s.api, "/auth/logout", { body: { deviceId: s.deviceId }, token });
   } catch {
     /* hors ligne ou déjà révoquée : rien d'autre à faire */
   }
