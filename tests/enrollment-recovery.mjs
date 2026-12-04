@@ -32,7 +32,7 @@ test('late rotated seal failure purges only its binding',async()=>{
   if(id==='../../services/managed') return {managedPull:async(s)=>{pending=s;return {revision:1,displayName:'',sipUsername:'100',sipPassword:'sip',domain:'example.test',wssUrl:'wss://example.test',features:{},keys:[],contacts:[],refreshSeconds:300}},deviceId:()=>device};
   if(id==='../../app/state') return {settings:{debug:false}};
   if(id==='../../config/brand') return {BRAND:{callPickup:false}};
-  if(id==='../../data/settings') return {emptySettings:()=>({parkNumber:'70',parkSlots:'71-78'})};
+  if(id==='../../data/settings') return {applyCallPreferences:s=>s,emptySettings:()=>({parkNumber:'70',parkSlots:'71-78'})};
   return new Proxy({}, {get:()=>()=>{}});
  },Date,JSON});
  await exports.retryPendingEnrollment(qr,device);
@@ -109,7 +109,7 @@ test('successful activation disarms recovery while failed retry retains rotated 
   if(id==='../../services/managed') return {managedPull:async(s)=>{pending=s;return config},deviceId:()=>device};
   if(id==='../../app/state') return {settings:{debug:false}};
   if(id==='../../config/brand') return {BRAND:{callPickup:false}};
-  if(id==='../../data/settings') return {emptySettings:()=>({parkNumber:'70',parkSlots:'71-78'})};
+  if(id==='../../data/settings') return {applyCallPreferences:s=>s,emptySettings:()=>({parkNumber:'70',parkSlots:'71-78'})};
   return new Proxy({}, {get:()=>()=>{}});
  },Date,JSON};
  vm.runInNewContext(compiled,context);

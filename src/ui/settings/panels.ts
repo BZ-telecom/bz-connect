@@ -4,11 +4,14 @@ import { stopTones } from "../../services/tones";
 import { $ } from "../dom";
 import { TEST_SERVER, fillForm, fillFormFor } from "./manual";
 import { fillProfileForm } from "./profile";
+import { renderCallPreferences } from "./call-preferences";
 
 type Panel = "choices" | "login" | "qr" | "manual" | "profile";
 
 export function showPanel(p: Panel) {
   closeAddAccount(); // un changement d'écran ferme la fenêtre « Ajouter un compte »
+  if (p === "manual" && !addingAccount) fillForm(settings);
+  renderCallPreferences(p);
   document
     .querySelectorAll<HTMLElement>("#view-settings .panel")
     .forEach((el) => el.classList.toggle("active", el.id === (p === "choices" ? "setup-choices" : `panel-${p}`)));

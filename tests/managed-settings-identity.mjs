@@ -15,7 +15,7 @@ function configured(extension, sipUsername, transport = 'udp') {
   const exports = {};
   vm.runInNewContext(compiled, { exports, require(id) {
     if (id === '../../services/managed') return { managedLogin: async () => ({ api: 'https://example.test', refreshToken: 'synthetic', tenantId: 't', userId: 'u', deviceId: 'd' }), managedPull: async () => cfg };
-    if (id === '../../data/settings') return { emptySettings: () => ({ ...base }) };
+    if (id === '../../data/settings') return { applyCallPreferences: s => s, emptySettings: () => ({ ...base }) };
     if (id === '../../app/state') return { settings: base };
     if (id === '../../config/brand') return { BRAND: {} };
     if (id === '../../modules/features') return { setFeatures() {} };

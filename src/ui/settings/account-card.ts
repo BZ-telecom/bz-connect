@@ -6,13 +6,14 @@ import { isComplete } from "../../data/settings";
 import { linkBase, makeInlineLink } from "../../services/provisioning";
 import { qrDataUrl } from "../../services/qr";
 import { $, el, sheet, toast } from "../dom";
+import { renderCallPreferences } from "./call-preferences";
 
 /** Carte « Mon compte » + titre des choix selon qu'un compte existe déjà. */
 export function renderAccount() {
   const has = isComplete(settings);
   $("#account-card").hidden = !has;
   $("#choices-title").textContent = has ? "Ajouter un autre compte" : "Ajouter un compte";
-  if (!has) return;
+  if (!has) { renderCallPreferences(); return; }
   const name = myName() || `Extension ${settings.username}`;
   paintAvatar($("#acc-avatar"), myName(), profile.photo);
   $("#acc-name").textContent = name;
@@ -28,6 +29,7 @@ export function renderAccount() {
     }
   } else if (settings.locked) src = "Compte géré par votre fournisseur";
   $("#acc-source").textContent = src;
+  renderCallPreferences();
 }
 
 export function initAccountCard() {

@@ -153,6 +153,42 @@ export interface Account {
 const ACCOUNTS_KEY = "pbxphone.accounts";
 const PARK_DEFAULT_KEY = "pbxphone.parkDefault72";
 const ACTIVE_KEY = "pbxphone.activeAccount";
+const CALL_PREFS_KEY = "pbxphone.callPreferences";
+type CallPreferences = Partial<Pick<Settings, "voicemailNumber" | "parkSlots">>;
+
+/** An existing account may intentionally have no parking places. */
+export const manualParkSlots = (input: string, addingAccount: boolean): string =>
+  addingAccount ? input || emptySettings().parkSlots : input;
+
+/** Local choices are separate from remotely managed configuration. */
+export function validateParkSlots(slots: string[]): string {
+  if (slots.length > 30 || slots.some((n) => !/^\d{1,8}$/.test(n) || n === "70") ||
+      new Set(slots).size !== slots.length) throw new Error("Places de garde invalides ou en double (maximum 30, 1 à 8 chiffres, sauf 70)");
+  return slots.join(",");
+}
+
+export function saveCallPreferences(input: { voicemailNumber?: string; parkSlots?: string[] }) {
+  const id = activeAccountId();
+  if (!id) throw new Error("Aucun compte actif");
+  if (input.voicemailNumber === undefined && input.parkSlots === undefined) throw new Error("Aucune préférence à enregistrer");
+  const voicemailNumber = input.voicemailNumber?.trim();
+  if (voicemailNumber !== undefined && !/^\*?\d{1,8}$/.test(voicemailNumber)) throw new Error("Numéro de messagerie invalide");
+  const parkSlots = input.parkSlots === undefined ? undefined : validateParkSlots(input.parkSlots);
+  const prefs = readJson<Record<string, CallPreferences>>(CALL_PREFS_KEY) ?? {};
+  prefs[id] = { ...prefs[id], ...(voicemailNumber === undefined ? {} : { voicemailNumber }), ...(parkSlots === undefined ? {} : { parkSlots }) };
+  writeJson(CALL_PREFS_KEY, prefs);
+  const current = loadSettings();
+  if (current) saveSettings({ ...current, ...prefs[id] });
+}
+
+function localPreferences(id: string): Partial<CallPreferences> {
+  return (readJson<Record<string, CallPreferences>>(CALL_PREFS_KEY) ?? {})[id] ?? {};
+}
+
+export function applyCallPreferences(s: Settings): Settings {
+  const id = activeAccountId();
+  return id ? { ...s, ...localPreferences(id) } : s;
+}
 
 // ---- Secrets chiffrés (app de bureau)
 // Sur Windows / Mac, le mot de passe SIP, le HA1 et le jeton push sont chiffrés avec le coffre
@@ -227,7 +263,7 @@ export function listAccounts(): Account[] {
       }
     writeJson(PARK_DEFAULT_KEY, true);
   }
-  const accounts = list.map((a) => ({ id: a.id, settings: mapSecrets(withDefaults(a.settings), openValue) }));
+  const accounts = list.map((a) => ({ id: a.id, settings: { ...mapSecrets(withDefaults(a.settings), openValue), ...localPreferences(a.id) } }));
   if (migrated) writeAccounts(accounts);
   // Secrets encore en clair alors que le coffre est disponible : on les chiffre maintenant
   if (
@@ -268,7 +304,7 @@ export function saveSettings(s: Settings, opts: { asNew?: boolean } = {}) {
   let id = opts.asNew ? undefined : activeAccountId();
   if (opts.asNew) id = list.find((a) => s.username && accountLabel(a.settings) === accountLabel(s))?.id;
   const i = list.findIndex((a) => a.id === id);
-  if (i >= 0) list[i] = { id: list[i].id, settings: s };
+  if (i >= 0) list[i] = { id: list[i].id, settings: { ...s, ...localPreferences(list[i].id) } };
   else list.push({ id: (id = newId()), settings: s });
   writeAccounts(list);
   writeJson(ACTIVE_KEY, id);
@@ -282,6 +318,11 @@ export function saveSettings(s: Settings, opts: { asNew?: boolean } = {}) {
 /** Retire le compte actif ; le compte suivant (s'il y en a un) devient actif. */
 export function clearSettings(): Settings | undefined {
   const id = activeAccountId();
+  if (id) {
+    const prefs = readJson<Record<string, CallPreferences>>(CALL_PREFS_KEY) ?? {};
+    delete prefs[id];
+    writeJson(CALL_PREFS_KEY, prefs);
+  }
   const list = listAccounts().filter((a) => a.id !== id);
   writeAccounts(list);
   if (list[0]) writeJson(ACTIVE_KEY, list[0].id);

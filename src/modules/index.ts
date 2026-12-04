@@ -23,6 +23,7 @@ import { initContactImport } from "../ui/import-contacts";
 import { initNavigation } from "../ui/navigation";
 import { initParking } from "../ui/parking";
 import { initAccountCard } from "../ui/settings/account-card";
+import { initCallPreferences } from "../ui/settings/call-preferences";
 import { initSettingsExtras } from "../ui/settings/extras";
 import { initLoginForm } from "../ui/settings/login";
 import { initManualForm } from "../ui/settings/manual";
@@ -65,6 +66,7 @@ export const MODULES: readonly AppModule[] = [
   { id: "manual", init: initManualForm },
   { id: "profile", init: initProfile },
   { id: "account-card", init: initAccountCard },
+  { id: "call-preferences", init: initCallPreferences },
   { id: "provisioning", init: initProvisioning },
   { id: "managed", init: initManaged },
 

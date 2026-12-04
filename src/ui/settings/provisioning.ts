@@ -9,7 +9,7 @@ import { connect } from "../../app/connection";
 import { wake } from "../../app/native";
 import { addingAccount, phone, setAddingAccount, setSettings, settings, settingsGeneration } from "../../app/state";
 import { setDirectory } from "../../data/contacts";
-import { activeAccountId, emptySettings, isComplete, saveSettings, type Settings } from "../../data/settings";
+import { activeAccountId, applyCallPreferences, emptySettings, isComplete, saveSettings, type Settings } from "../../data/settings";
 import {
   classifyInput,
   fetchConfig,
@@ -251,9 +251,8 @@ export async function refreshRemoteConfig(manual: boolean): Promise<boolean> {
     if (!stillOwner()) return false;
     if (cfg.directory) {
       setDirectory(cfg.directory);
-      phone.setBlfTargets(allBlfTargets());
     }
-    const next: Settings = {
+    const next: Settings = applyCallPreferences({
       ...settings,
       // Parking : la liste du provisioning si elle est donnée, sinon les valeurs par défaut (70, 71-72)
       parkNumber: emptySettings().parkNumber,
@@ -261,14 +260,17 @@ export async function refreshRemoteConfig(manual: boolean): Promise<boolean> {
       ...cfg.settings,
       locked: cfg.locked,
       provisioningUrl: url,
-    };
+    });
     const changed = JSON.stringify(next) !== JSON.stringify(settings);
     if (changed) {
       setSettings(next);
+      phone.setBlfTargets(allBlfTargets());
       saveSettings(settings);
       fillForm(settings);
       renderIdentity();
       void wake?.registerDevice(true);
+    } else if (cfg.directory) {
+      phone.setBlfTargets(allBlfTargets());
     }
     if (manual) toast(changed ? "Configuration mise à jour" : "Configuration déjà à jour");
     return changed;

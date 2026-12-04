@@ -117,6 +117,6 @@ export const usedKeys = (slots: KeySlots) => slots.filter(Boolean).length;
 /** Numéros dont il faut suivre le voyant : postes internes et places de parcage */
 export function keyBlfTargets(): string[] {
   return loadKeys()
-    .filter((k): k is ProgKey => !!k && ((k.type === "contact" && k.internal) || k.type === "park"))
+    .filter((k): k is ProgKey => !!k && ((k.type === "contact" && k.internal) || (k.type === "park" && isEnabled("parking"))))
     .map((k) => k.number);
 }
