@@ -8,7 +8,7 @@ import { phone, setSettings, settings, settingsGeneration } from "../../app/stat
 import { BRAND } from "../../config/brand";
 import { setDirectory } from "../../data/contacts";
 import { replaceKeys, type KeySlots, type ProgKey } from "../../data/keys";
-import { applyCallPreferences, emptySettings, saveSettings, type Settings } from "../../data/settings";
+import { emptySettings, saveSettings, type Settings } from "../../data/settings";
 import { setFeatures, type FeatureFlags } from "../../modules/features";
 import {
   deviceId,
@@ -25,6 +25,7 @@ import {
 import { el, sheet, toast } from "../dom";
 import { renderIdentity } from "../identity";
 import { refreshKeys } from "../keys";
+import { allBlfTargets, renderKeysParking } from "../parking";
 import { fillForm } from "./manual";
 
 export const isManaged = (s: Settings = settings) => !!s.managedApi && !!s.managedUser;
@@ -35,6 +36,7 @@ let runningSettings: Settings | undefined;
 let runningGeneration: number | undefined;
 let lastSync = 0;
 let refreshEvery = 300;
+let pendingInitial: { target: Settings; cfg: ManagedConfig } | undefined;
 const sipFields = ["username", "authUser", "password", "domain", "wssUrl", "transport", "sipServer"] as const;
 const ownerOf = (s: Settings) => JSON.stringify([s.managedApi, s.managedTenant, s.managedUser, s.managedDevice]);
 
@@ -85,7 +87,7 @@ function toSettings(base: Settings, cfg: ManagedConfig, s: ManagedSession): Sett
     managedFeatures: JSON.stringify(cfg.features),
     // Parking : la liste provisionnée seulement ; sinon les valeurs par défaut (70, places 71-72)
     parkNumber: cfg.parkNumber || emptySettings().parkNumber,
-    parkSlots: cfg.parkSlots || emptySettings().parkSlots,
+    parkSlots: cfg.parkSlots,
   };
 }
 
@@ -106,12 +108,39 @@ function toKeys(cfg: ManagedConfig): KeySlots {
 }
 
 /** Droits, touches et annuaire reçus */
-function applyExtras(cfg: ManagedConfig) {
+function applyExtras(cfg: ManagedConfig, target?: Settings) {
+  if (target) {
+    // Keep every incoming change pending until SIP activation succeeds. A failed
+    // attempt must not replace even the incoming account's previously saved keys.
+    pendingInitial = { target, cfg };
+    return;
+  }
   setFeatures(cfg.features, "provisioning");
-  if (cfg.keys.length) replaceKeys(toKeys(cfg));
+  replaceKeys(toKeys(cfg));
   setDirectory(cfg.contacts);
   refreshKeys();
   refreshEvery = cfg.refreshSeconds;
+}
+
+export function discardManagedActivation(candidate: Settings) {
+  if (pendingInitial && ownerOf(candidate) === ownerOf(pendingInitial.target) &&
+      candidate.username === pendingInitial.target.username && candidate.domain === pendingInitial.target.domain &&
+      candidate.managedRevision === pendingInitial.target.managedRevision) pendingInitial = undefined;
+}
+
+/** Commit the incoming rights and directory only after activate() accepted SIP. */
+export function finishManagedActivation(active: Settings) {
+  const pending = pendingInitial;
+  if (!pending || ownerOf(active) !== ownerOf(pending.target) ||
+      active.username !== pending.target.username || active.domain !== pending.target.domain ||
+      active.managedRevision !== pending.target.managedRevision || ownerOf(settings) !== ownerOf(active) ||
+      settings.username !== active.username || settings.domain !== active.domain) return;
+  pendingInitial = undefined;
+  setFeatures(pending.cfg.features, "provisioning");
+  replaceKeys(toKeys(pending.cfg), active);
+  setDirectory(pending.cfg.contacts);
+  refreshKeys();
+  refreshEvery = pending.cfg.refreshSeconds;
 }
 
 /** Droits du compte actif : ceux du Compte géré, sinon tout est permis. À appeler à chaque changement de compte. */
@@ -129,9 +158,10 @@ export async function managedSignIn(identifier: string, password: string, compan
   const s = await managedLogin(identifier, password, company, askMfa);
   session = s;
   const cfg = await managedPull(s, 0);
-  applyExtras(cfg);
+  const next = toSettings({ ...emptySettings(), debug: settings.debug }, cfg, s);
+  applyExtras(cfg, next);
   lastSync = Date.now();
-  return toSettings({ ...emptySettings(), debug: settings.debug }, cfg, s);
+  return next;
 }
 
 /** Activation par QR (code à usage unique du portail) : renvoie les réglages du compte à activer. */
@@ -140,9 +170,10 @@ export async function managedActivateSignIn(qr: ActivationQr): Promise<Settings>
   session = s;
   // Appareil activé : même si la suite échoue, la session est gardée pour réessayer sans nouveau code
   const cfg = await managedPull(s, 0);
-  applyExtras(cfg);
+  const next = toSettings({ ...emptySettings(), debug: settings.debug }, cfg, s);
+  applyExtras(cfg, next);
   lastSync = Date.now();
-  return toSettings({ ...emptySettings(), debug: settings.debug }, cfg, s);
+  return next;
 }
 
 export async function managedEnrollmentSignIn(qr: EnrollmentQr, pair: EnrollmentSession, expectedDevice: string): Promise<Settings> {
@@ -161,9 +192,10 @@ async function pendingEnrollmentSettings(qr: EnrollmentQr, s: ManagedSession): P
   };
   session = s;
   const cfg = await managedPull(s, 0);
-  applyExtras(cfg);
+  const next = toSettings({ ...emptySettings(), debug: settings.debug }, cfg, s);
+  applyExtras(cfg, next);
   lastSync = Date.now();
-  return toSettings({ ...emptySettings(), debug: settings.debug }, cfg, s);
+  return next;
 }
 
 export async function retryPendingEnrollment(qr: EnrollmentQr, expectedDevice: string): Promise<Settings | undefined> {
@@ -205,12 +237,14 @@ export function managedSync(manual: boolean): Promise<boolean> {
       const cfg = await managedPull(s, current.managedRevision);
       // A previous account's in-flight response must not overwrite the replacement account.
       if (settingsGeneration !== generation || settings !== current || ownerOf(settings) !== owner || settings.managedRefresh !== current.managedRefresh && settings.managedRefresh !== s.refreshToken) return false;
-      const next = applyCallPreferences(toSettings(settings, cfg, s));
+      const next = toSettings(settings, cfg, s);
       const sipChanged = sipFields.some((k) => next[k] !== settings[k]);
       const changed = cfg.revision !== settings.managedRevision || sipChanged;
       setSettings(next);
       saveSettings(settings);
       applyExtras(cfg);
+      phone.setBlfTargets(allBlfTargets());
+      renderKeysParking();
       lastSync = Date.now();
       if (changed) {
         fillForm(settings);

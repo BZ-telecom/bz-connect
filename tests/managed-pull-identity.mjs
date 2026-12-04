@@ -12,10 +12,10 @@ const source = readFileSync(new globalThis.URL('../src/services/managed.ts', imp
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
 const session = () => ({ api: 'https://example.test/api/v1', deviceId: 'd', tenantId: 't', userId: 'u', accessToken: 'token', accessExpiresAt: Date.now() + 60000, refreshToken: 'refresh' });
 const xml = (root, body) => `<${root} xmlns="urn:bztelecom:provisioning:1" schemaVersion="1.0" tenantId="t" userId="u" deviceId="d" revision="1">${body}</${root}>`;
-async function pull(extension, username, transport) {
+async function pull(extension, username, transport, parking = '', featureBody = '') {
   const requests = [];
-  const config = xml('provisioning', `<sip><transport>${transport}</transport><domain>sip.example.test</domain><websocket>${transport === 'WSS' ? 'wss://sip.example.test/ws' : ''}</websocket></sip><account><extension>${extension}</extension></account>`);
-  const replies = { 'config.xml': config, 'features.xml': xml('features', ''), 'blf.xml': xml('blf', ''), 'contacts.xml': xml('contacts', '') };
+  const config = xml('provisioning', `<sip><transport>${transport}</transport><domain>sip.example.test</domain><websocket>${transport === 'WSS' ? 'wss://sip.example.test/ws' : ''}</websocket></sip><account><extension>${extension}</extension></account>${parking}`);
+  const replies = { 'config.xml': config, 'features.xml': xml('features', featureBody), 'blf.xml': xml('blf', ''), 'contacts.xml': xml('contacts', '') };
   const desktop = { managedFetch: async (url) => {
     requests.push(url);
     const name = Object.keys(replies).find(key => url.includes(`/provisioning/${key}`));
@@ -33,6 +33,30 @@ async function pull(extension, username, transport) {
   try { return { result: await exports.managedPull(session(), 1), requests }; }
   catch (error) { return { error, requests }; }
 }
+test('managed XML explicit parking slots override defaults, absent slots use 71/72', async () => {
+  const configured = await pull('300', 'digest-300', 'UDP', '<parking><number>70</number><slots>75,76</slots></parking>');
+  assert.equal(configured.result?.parkSlots, '75,76');
+  const absent = await pull('300', 'digest-300', 'UDP');
+  assert.equal(absent.result?.parkSlots, '71-72');
+});
+
+test('managed XML rejects malformed parking slots instead of accepting partial input', async () => {
+  const invalid = await pull('300', 'digest-300', 'UDP', '<parking><slots>75,75</slots></parking>');
+  assert.match(invalid.error?.message ?? '', /parking|garde/i);
+});
+
+test('poste parking slots in features XML take precedence including empty list', async () => {
+  const configured = await pull('300', 'digest-300', 'UDP', '<parking><slots>75</slots></parking>', '<parkingSlots><slot>71</slot><slot>79</slot></parkingSlots>');
+  assert.equal(configured.result?.parkSlots, '71,79');
+  const empty = await pull('300', 'digest-300', 'UDP', '', '<parkingSlots/>');
+  assert.equal(empty.result?.parkSlots, '');
+});
+
+test('poste parking slots reject duplicates', async () => {
+  const invalid = await pull('300', 'digest-300', 'UDP', '', '<parkingSlots><slot>71</slot><slot>71</slot></parkingSlots>');
+  assert.match(invalid.error?.message ?? '', /parking|garde/i);
+});
+
 for (const transport of ['UDP', 'WSS']) {
   test(`${transport} rejects empty extension before activation with one credential fetch`, async () => {
     const { error, requests } = await pull('   ', 'digest-300', transport);

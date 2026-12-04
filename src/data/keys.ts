@@ -7,7 +7,7 @@
 import { BRAND } from "../config/brand";
 import { isEnabled } from "../modules/features";
 import { loadPrefs } from "./prefs";
-import { accountKey, activeAccountId, listAccounts, loadSettings } from "./settings";
+import { accountKey, activeAccountId, listAccounts, loadSettings, type Settings } from "./settings";
 
 /**
  * - contact : un poste interne (voyant BLF, interception) ou un numéro externe (numéro abrégé)
@@ -116,25 +116,52 @@ function clean(k: unknown): ProgKey | null {
   };
 }
 
+function managedParkSlotAssigned(number: string): boolean {
+  try {
+    const s = loadSettings();
+    if (!s?.managedApi) return true;
+    return (s.parkSlots ?? "").split(/[,\s]+/).some((part) => {
+      if (part === number) return true;
+      const range = /^(\d+)-(\d+)$/.exec(part);
+      return !!range && Number(number) >= Number(range[1]) && Number(number) <= Number(range[2]);
+    });
+  } catch {
+    return false; // ne pas afficher une touche de garde sans droits vérifiables
+  }
+}
+
 export function loadKeys(): KeySlots {
   const key = keyFor();
   const raw = readSlots(key) ?? (key.includes("@") ? migrateKeys(key) : undefined) ?? [];
-  const slots = raw.map(clean);
+  // Keep the server's layout intact in storage; denied parking keys are inert and invisible.
+  const slots = raw.map((entry) => {
+    const k = clean(entry);
+    return k?.type === "park" && (!isEnabled("parking") || !managedParkSlotAssigned(k.number)) ? null : k;
+  });
   const max = maxKeys();
   return Number.isFinite(max) ? slots.slice(0, max) : slots;
 }
 
-function saveKeys(slots: KeySlots) {
+function managedKeys(): boolean {
+  try {
+    return !!loadSettings()?.managedApi;
+  } catch {
+    return false;
+  }
+}
+
+function saveKeys(slots: KeySlots, target?: Settings) {
   let end = slots.length;
   while (end > 0 && !slots[end - 1]) end--;
   try {
-    localStorage.setItem(keyFor(), JSON.stringify(slots.slice(0, end)));
+    localStorage.setItem(target ? PREFIX + accountKey(target) : keyFor(), JSON.stringify(slots.slice(0, end)));
   } catch {
     /* stockage indisponible */
   }
 }
 
 export function setKey(index: number, key: ProgKey | null) {
+  if (managedKeys()) return;
   const max = maxKeys();
   if (index < 0 || (Number.isFinite(max) && index >= max)) return;
   const slots = loadKeys();
@@ -145,6 +172,7 @@ export function setKey(index: number, key: ProgKey | null) {
 
 /** Déplace une touche (glisser-déposer) : échange avec la case d'arrivée, vide ou non */
 export function moveKey(from: number, to: number) {
+  if (managedKeys()) return;
   const max = maxKeys();
   if (from === to || from < 0 || to < 0 || (Number.isFinite(max) && (from >= max || to >= max))) return;
   const slots = loadKeys();
@@ -154,8 +182,8 @@ export function moveKey(from: number, to: number) {
 }
 
 /** Remplace toutes les touches (configuration reçue du Compte géré) */
-export function replaceKeys(slots: KeySlots) {
-  saveKeys(slots.slice(0, Number.isFinite(maxKeys()) ? maxKeys() : slots.length).map((k) => (k ? clean(k) : null)));
+export function replaceKeys(slots: KeySlots, target?: Settings) {
+  saveKeys(slots.slice(0, Number.isFinite(maxKeys()) ? maxKeys() : slots.length).map((k) => (k ? clean(k) : null)), target);
 }
 
 export const usedKeys = (slots: KeySlots) => slots.filter(Boolean).length;

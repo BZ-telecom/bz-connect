@@ -443,7 +443,35 @@ export async function managedPull(s: ManagedSession, knownRevision: number): Pro
   // Sinon, les touches « parking » du blf.xml donnent la liste des places.
   const parking = child(config, "parking");
   const parkFromKeys = keys.filter((k) => k.type === "parking").map((k) => k.target);
-  const slotsXml = text(parking, "slots");
+  const slotsElement = child(parking, "slots");
+  const slotsXml = slotsElement?.textContent?.trim() ?? "";
+  const expandSlots = (raw: string): string[] => {
+    const slots: string[] = [];
+    for (const part of raw.split(",")) {
+      const value = part.trim();
+      const range = /^(\d{1,8})-(\d{1,8})$/.exec(value);
+      if (range) {
+        const first = Number(range[1]), last = Number(range[2]);
+        if (last < first || last - first > 29) throw new ManagedError("Places de parking invalides");
+        for (let n = first; n <= last; n++) slots.push(String(n));
+      } else if (/^\d{1,8}$/.test(value)) slots.push(value);
+      else throw new ManagedError("Places de parking invalides");
+    }
+    if (slots.length > 30 || slots.includes("70") || new Set(slots).size !== slots.length)
+      throw new ManagedError("Places de parking invalides");
+    return slots;
+  };
+  const posteSlots = child(featuresEl, "parkingSlots");
+  const posteValues = posteSlots ? [...posteSlots.children].map((slot) => {
+    if (slot.namespaceURI !== NS || slot.localName !== "slot") throw new ManagedError("Places de garde invalides");
+    const value = slot.textContent?.trim() ?? "";
+    if (!/^[1-9]\d{0,5}$/.test(value) || value === "70") throw new ManagedError("Places de garde invalides");
+    return value;
+  }) : [];
+  if (posteSlots && (posteValues.length > 20 || new Set(posteValues).size !== posteValues.length))
+    throw new ManagedError("Places de garde invalides");
+  const parkSlots = posteSlots ? posteValues.join(",") : slotsElement ? (slotsXml ? (expandSlots(slotsXml), slotsXml) : "") :
+    parkFromKeys.length ? expandSlots([...new Set(parkFromKeys)].join(",")).join(",") : "71-72";
 
   return {
     revision: rev,
@@ -458,6 +486,6 @@ export async function managedPull(s: ManagedSession, knownRevision: number): Pro
     refreshSeconds: Number.isFinite(refresh) && refresh >= 60 ? refresh : 300,
     company: text(child(config, "company"), "name"),
     parkNumber: /^\d{1,8}$/.test(text(parking, "number")) ? text(parking, "number") : "",
-    parkSlots: /^[\d,\s-]{1,200}$/.test(slotsXml) ? slotsXml.trim() : [...new Set(parkFromKeys)].join(","),
+    parkSlots,
   };
 }

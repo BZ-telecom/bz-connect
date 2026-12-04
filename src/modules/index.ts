@@ -56,7 +56,7 @@ export const MODULES: readonly AppModule[] = [
   // ── Activables ──
   { id: "contacts", feature: "contacts", init: initContacts, views: ["contacts"] },
   { id: "parking", feature: "parking", init: initParking, ui: ["#park-btn", "#park-pop"], callUi: ["#btn-park"] },
-  { id: "voicemail", feature: "voicemail", init: initVoicemail, ui: ["#vm-btn"] },
+  { id: "voicemail", init: initVoicemail, ui: ["#vm-btn"] },
 
   // ── Base ──
   { id: "diagnostics", init: initDiagnostics },

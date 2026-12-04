@@ -17,7 +17,7 @@ import { renderIdentity } from "../ui/identity";
 import { refreshKeys } from "../ui/keys";
 import { showView } from "../ui/navigation";
 import { renderLine } from "../ui/settings/line";
-import { applyAccountFeatures, managedSignOut } from "../ui/settings/managed";
+import { applyAccountFeatures, discardManagedActivation, finishManagedActivation, managedSignOut } from "../ui/settings/managed";
 import { fillForm } from "../ui/settings/manual";
 import { closeAddAccount, openAddAccount, showPanel } from "../ui/settings/panels";
 import { connect, lastRegDetail } from "./connection";
@@ -52,6 +52,7 @@ function waitRegOutcome(timeoutMs = 15000): Promise<{ ok: boolean; detail: strin
  */
 export async function activate(next: Settings, message?: string): Promise<boolean> {
   if (phone.allCalls.length) {
+    discardManagedActivation(next);
     toast("Termine l'appel en cours d'abord");
     return false;
   }
@@ -71,16 +72,24 @@ export async function activate(next: Settings, message?: string): Promise<boolea
     phone.dnd = candidate.dnd;
     await connect();
     outcome = await waitRegOutcome();
+  } catch {
+    // Ne jamais inspecter l'objet jeté ici : un getter ou même `throw null`
+    // ne doit pas interrompre le retour arrière du compte précédent.
+    outcome = { ok: false, detail: "Connexion SIP interrompue" };
   } finally {
     setVerifyingAccount(false);
   }
   if (!outcome.ok) {
-    // 2. Refusé : on oublie ces identifiants et on reste sur l'écran de connexion
-    await phone.disconnect();
+    discardManagedActivation(candidate);
+    // 2. Refus ou exception : restaurer l'ancien compte même si la déconnexion échoue.
+    try { await phone.disconnect(); } catch { /* la restauration locale reste obligatoire */ }
     setSettings(before);
     phone.dnd = before.dnd;
     renderIdentity();
-    if (previous) await connect(); // l'ancien compte reprend
+    if (previous) {
+      try { await connect(); }
+      catch { toast("Ancien compte restauré; connexion SIP à réessayer", 9000); }
+    }
     toast(`Connexion refusée — ${outcome.detail}`, 9000);
     return false;
   }
@@ -94,6 +103,7 @@ export async function activate(next: Settings, message?: string): Promise<boolea
   fillForm(settings);
   renderIdentity();
   applyAccountFeatures();
+  finishManagedActivation(settings);
   refreshKeys();
   if ("Notification" in window && Notification.permission === "default") void Notification.requestPermission();
   void wake?.registerDevice(true);
