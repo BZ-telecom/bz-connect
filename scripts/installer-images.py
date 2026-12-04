@@ -14,7 +14,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
-LOGO = ROOT / "public" / "icons" / "logo-bz.png"
+LOGO = ROOT / "public" / "icons" / "bz-orange.png"
 OUT = ROOT / "build" / "installer"
 FONT_CANDIDATES = [
     "/usr/share/fonts/opentype/inter/Inter-SemiBold.otf",
@@ -24,7 +24,7 @@ FONT_CANDIDATES = [
 
 # Dimensions à 100 % (doivent correspondre à build/installer.nsh)
 WIDTH, HEIGHT = 420, 128
-LOGO_X, LOGO_H = 28, 56
+LOGO_X, LOGO_H = 40, 64
 TEXT_X, TEXT_Y, TEXT_SIZE = 180, 40, 15
 
 THEMES = {
@@ -43,7 +43,7 @@ def font_path():
 
 
 def logo_for(theme):
-    """Logo BZ ; en thème sombre, les parties grises sont éclaircies."""
+    """Logo bz-orange ; en thème sombre, les parties grises sont éclaircies."""
     logo = LOGO_SOURCE.copy()
     if theme == "dark":
         pixels = logo.load()

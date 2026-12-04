@@ -162,11 +162,15 @@
         System::Call "user32::GetWindow(p r0, i 2) p .r0"
       ${Loop}
 
-      ; WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN | SS_BITMAP
-      System::Call "user32::CreateWindowEx(i 0, t 'STATIC', t '', i 0x5200000E, i 0, i 0, i $bzImgW, i $bzImgH, p $bzInner, p 0, p 0, p 0) p .r4"
+      ; L'image est une sœur de la barre, placée derrière elle. La barre doit rester
+      ; enfant de la page : l'extraction de l'app (Nsis7z) la retrouve par son numéro
+      ; (1004) sur la page pour la faire avancer. Déplacée dans l'image, elle restait vide.
+      ; WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | SS_BITMAP
+      System::Call "user32::CreateWindowEx(i 0, t 'STATIC', t '', i 0x5400000E, i 0, i 0, i $bzImgW, i $bzImgH, p $bzInner, p 0, p 0, p 0) p .r4"
       System::Call "user32::LoadImage(p 0, t '$PLUGINSDIR\bz-install.bmp', i 0, i 0, i 0, i 0x10) p .r1"
       SendMessage $4 0x0172 0 $1 ; STM_SETIMAGE
-      System::Call "user32::SetParent(p r3, p r4)"
+      ; HWND_BOTTOM ; SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE
+      System::Call "user32::SetWindowPos(p r4, p 1, i 0, i 0, i 0, i 0, i 0x13)"
 
       ; Barre plate : sans style visuel ni bordure, couleurs imposées
       System::Call "uxtheme::SetWindowTheme(p r3, w '', w '')"

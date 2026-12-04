@@ -7,7 +7,7 @@
 import { BRAND } from "../config/brand";
 import { isEnabled } from "../modules/features";
 import { loadPrefs } from "./prefs";
-import { activeAccountId } from "./settings";
+import { accountKey, activeAccountId, listAccounts, loadSettings } from "./settings";
 
 /**
  * - contact : un poste interne (voyant BLF, interception) ou un numéro externe (numéro abrégé)
@@ -29,7 +29,57 @@ export interface ProgKey {
 /** Une case par touche ; null = touche vide */
 export type KeySlots = (ProgKey | null)[];
 
-const keyFor = () => `pbxphone.keys.${activeAccountId() ?? "default"}`;
+// Rangées sous extension@domaine : elles restent sur l'appareil après « Déconnexion » et
+// reviennent quand on se reconnecte au même poste (l'identifiant interne du compte, lui, change).
+const PREFIX = "pbxphone.keys.";
+function keyFor(): string {
+  let s: ReturnType<typeof loadSettings>;
+  try {
+    s = loadSettings();
+  } catch {
+    /* réglages illisibles : on retombe sur l'identifiant du compte */
+  }
+  return PREFIX + (s?.username ? accountKey(s) : (activeAccountId() ?? "default"));
+}
+
+function readSlots(storageKey: string): unknown[] | undefined {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (raw === null) return undefined;
+    const v = JSON.parse(raw) as unknown;
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Anciennes versions : touches rangées sous l'identifiant interne du compte (« a… »), perdues à
+ * chaque déconnexion. On les reprend une fois : celles du compte actif, sinon, s'il n'y a qu'un
+ * seul compte sur l'appareil, le plus grand jeu de touches orphelin.
+ */
+function migrateKeys(target: string): unknown[] | undefined {
+  try {
+    const accounts = listAccounts();
+    const id = activeAccountId();
+    let found = id ? readSlots(PREFIX + id) : undefined;
+    if (!found?.length && accounts.length <= 1) {
+      const known = new Set(accounts.map((a) => PREFIX + a.id));
+      let best: unknown[] | undefined;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) ?? "";
+        if (!/^pbxphone\.keys\.a[0-9a-z]+$/.test(k) || known.has(k)) continue;
+        const slots = readSlots(k) ?? [];
+        if (slots.filter(Boolean).length > (best?.filter(Boolean).length ?? 0)) best = slots;
+      }
+      found = best;
+    }
+    if (found?.length) localStorage.setItem(target, JSON.stringify(found));
+    return found;
+  } catch {
+    return undefined;
+  }
+}
 
 export const maxKeys = (): number => BRAND.maxKeys;
 
@@ -67,13 +117,9 @@ function clean(k: unknown): ProgKey | null {
 }
 
 export function loadKeys(): KeySlots {
-  let raw: unknown[] = [];
-  try {
-    raw = JSON.parse(localStorage.getItem(keyFor()) ?? "[]") as unknown[];
-  } catch {
-    /* illisible : aucune touche */
-  }
-  const slots = (Array.isArray(raw) ? raw : []).map(clean);
+  const key = keyFor();
+  const raw = readSlots(key) ?? (key.includes("@") ? migrateKeys(key) : undefined) ?? [];
+  const slots = raw.map(clean);
   const max = maxKeys();
   return Number.isFinite(max) ? slots.slice(0, max) : slots;
 }

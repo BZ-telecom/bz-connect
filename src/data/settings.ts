@@ -189,6 +189,12 @@ export function applyCallPreferences(s: Settings): Settings {
   const id = activeAccountId();
   return id ? { ...s, ...localPreferences(id) } : s;
 }
+/** Réglages gardés après « Déconnexion », par compte (extension@domaine), repris à la reconnexion */
+const REMEMBER_KEY = "pbxphone.remembered.";
+
+/** Identifiant stable d'un compte : extension@domaine (ne change pas d'une connexion à l'autre) */
+export const accountKey = (s: Pick<Settings, "username" | "domain">) =>
+  `${s.username}@${s.domain}`.trim().toLowerCase();
 
 // ---- Secrets chiffrés (app de bureau)
 // Sur Windows / Mac, le mot de passe SIP, le HA1 et le jeton push sont chiffrés avec le coffre
@@ -305,7 +311,21 @@ export function saveSettings(s: Settings, opts: { asNew?: boolean } = {}) {
   if (opts.asNew) id = list.find((a) => s.username && accountLabel(a.settings) === accountLabel(s))?.id;
   const i = list.findIndex((a) => a.id === id);
   if (i >= 0) list[i] = { id: list[i].id, settings: { ...s, ...localPreferences(list[i].id) } };
-  else list.push({ id: (id = newId()), settings: s });
+  else {
+    // Poste déjà utilisé sur cet appareil puis déconnecté : on reprend ses places de garde et
+    // ses préférences locales (modifié sur place : l'appelant passe les réglages en mémoire et
+    // réaffiche le formulaire ensuite)
+    const kept = s.username ? readJson<{ parkSlots?: string; prefs?: CallPreferences }>(REMEMBER_KEY + accountKey(s)) : undefined;
+    id = newId();
+    if (kept?.parkSlots && (!s.parkSlots || s.parkSlots === emptySettings().parkSlots)) Object.assign(s, { parkSlots: kept.parkSlots });
+    if (kept?.prefs && Object.keys(kept.prefs).length) {
+      const prefs = readJson<Record<string, CallPreferences>>(CALL_PREFS_KEY) ?? {};
+      prefs[id] = kept.prefs;
+      writeJson(CALL_PREFS_KEY, prefs);
+      Object.assign(s, kept.prefs);
+    }
+    list.push({ id, settings: s });
+  }
   writeAccounts(list);
   writeJson(ACTIVE_KEY, id);
   try {
@@ -318,8 +338,12 @@ export function saveSettings(s: Settings, opts: { asNew?: boolean } = {}) {
 /** Retire le compte actif ; le compte suivant (s'il y en a un) devient actif. */
 export function clearSettings(): Settings | undefined {
   const id = activeAccountId();
+  // Places de garde et préférences locales gardées pour la prochaine connexion de ce poste
+  // (touches : voir data/keys.ts)
+  const gone = listAccounts().find((a) => a.id === id)?.settings;
   if (id) {
     const prefs = readJson<Record<string, CallPreferences>>(CALL_PREFS_KEY) ?? {};
+    if (gone?.username) writeJson(REMEMBER_KEY + accountKey(gone), { parkSlots: gone.parkSlots, prefs: prefs[id] });
     delete prefs[id];
     writeJson(CALL_PREFS_KEY, prefs);
   }

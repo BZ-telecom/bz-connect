@@ -423,3 +423,14 @@ html[data-theme="light"] .tabs {
 html[data-theme="light"] .side-act.danger {
   color: #c81e1e;
 }
+
+/* Logo bz-orange (presque carré) : limité en hauteur pour garder la barre latérale compacte */
+.side-brand img {
+  width: auto;
+  max-height: 56px;
+}
+@media (min-width: 1024px) {
+  .side-brand img {
+    max-height: 64px;
+  }
+}
