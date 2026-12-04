@@ -4,8 +4,8 @@
 // (prov_bzconnect, packages/shared : FEATURES) pour que features.xml / permissions.xml
 // puissent être appliqués tels quels plus tard.
 //
-// Règle actuelle : tout est activé par défaut. Une fonction n'est retirée que si une
-// source de droits la met explicitement à false (provisioning géré, ou réglage de test).
+// Les appels restent gouvernés par le PBX : les droits de provisioning géré
+// ne désactivent pas les fonctions d'appel locales. Les autres droits restent appliqués.
 
 export const FEATURES = [
   "incomingCalls",
@@ -80,6 +80,10 @@ export const currentFeatures = (): FeatureFlags => ({ ...current });
  */
 export function setFeatures(flags: Partial<FeatureFlags> | null, from: FeatureSource = "provisioning") {
   const next = flags ? { ...ALL_ON, ...sanitize(flags) } : { ...ALL_ON };
+  if (from === "provisioning") {
+    next.incomingCalls = true;
+    next.outgoingCalls = true;
+  }
   const changed = FEATURES.some((f) => next[f] !== current[f]);
   current = next;
   source = flags ? from : "default";
