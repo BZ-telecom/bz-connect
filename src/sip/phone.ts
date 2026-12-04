@@ -98,6 +98,9 @@ export class Phone {
   /** Diagnostic : état de chaque abonnement (« 7001 dialog » → « OK », « refusé »…) */
   readonly blfStatus = new Map<string, string>();
   private blfWanted = new Set<string>();
+  /** Abonnements BLF à envoyer, par paquets (voir pumpBlf) */
+  private blfQueue: string[] = [];
+  private blfTimer?: number;
 
   regState: RegState = "offline";
   /** Ne pas déranger : les appels entrants sont refusés (occupé → messagerie vocale). */
@@ -979,9 +982,12 @@ export class Phone {
     return "idle";
   }
 
-  /** Liste des extensions à surveiller (contacts internes). */
+  /**
+   * Liste des extensions à surveiller, par ordre de priorité (places de garde, touches, annuaire).
+   * Pas de limite : tout l'annuaire est suivi ; les abonnements partent par paquets (pumpBlf).
+   */
   setBlfTargets(exts: string[]) {
-    this.blfWanted = new Set(exts.filter((e) => /^\d{2,6}$/.test(e)).slice(0, 50));
+    this.blfWanted = new Set(exts.filter((e) => /^\d{2,6}$/.test(e)));
     if (this.regState === "registered") this.syncBlf();
   }
 
@@ -1025,13 +1031,30 @@ export class Phone {
         this.blfStatus.delete(`${ext} presence`);
       }
     }
-    for (const ext of this.blfWanted) {
-      if (this.blfSubs.has(ext)) continue;
-      const target = UserAgent.makeURI(`sip:${ext}@${this.settings.domain}`);
-      if (!target) continue;
-      const subs = (["dialog", "presence"] as const).map((event) => this.blfSubscribe(ext, target, event));
-      this.blfSubs.set(ext, subs);
-    }
+    const queued = new Set(this.blfQueue);
+    for (const ext of this.blfWanted) if (!this.blfSubs.has(ext) && !queued.has(ext)) this.blfQueue.push(ext);
+    this.pumpBlf();
+  }
+
+  /**
+   * Envoie les abonnements par paquets de 10 extensions (20 SUBSCRIBE) toutes les 250 ms, dans
+   * l'ordre de priorité : un grand annuaire ne crée pas de rafale vers le PBX.
+   */
+  private pumpBlf() {
+    if (this.blfTimer !== undefined) return;
+    const step = () => {
+      this.blfTimer = undefined;
+      if (!this.ua || !this.settings) return;
+      for (const ext of this.blfQueue.splice(0, 10)) {
+        if (!this.blfWanted.has(ext) || this.blfSubs.has(ext)) continue;
+        const target = UserAgent.makeURI(`sip:${ext}@${this.settings.domain}`);
+        if (!target) continue;
+        const subs = (["dialog", "presence"] as const).map((event) => this.blfSubscribe(ext, target, event));
+        this.blfSubs.set(ext, subs);
+      }
+      if (this.blfQueue.length) this.blfTimer = window.setTimeout(step, 250);
+    };
+    step();
   }
 
   private blfSubscribe(ext: string, target: URI, event: "dialog" | "presence"): Subscriber {
@@ -1091,6 +1114,9 @@ export class Phone {
   private stopSubscriptions() {
     void this.mwiSub?.dispose().catch(() => {});
     this.mwiSub = undefined;
+    window.clearTimeout(this.blfTimer);
+    this.blfTimer = undefined;
+    this.blfQueue = [];
     const all = [...this.blfSubs.values()].flat();
     this.blfSubs.clear(); // vidé d'abord : les fins d'abonnement ne relancent rien
     all.forEach((x) => void x.dispose().catch(() => {}));

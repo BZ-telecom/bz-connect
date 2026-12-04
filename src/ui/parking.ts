@@ -20,13 +20,18 @@ function parkSlots(): string[] {
   return out;
 }
 
+/**
+ * Numéros dont on suit le voyant, par ordre de priorité : places de garde, touches
+ * programmables, puis l'annuaire. Tout est suivi ; les abonnements partent par paquets dans
+ * cet ordre (sip/phone.ts), donc ta configuration s'allume en premier.
+ */
 export function allBlfTargets(): string[] {
   return [
     ...new Set([
-      ...blfTargets(),
       ...(isComplete(settings) && isEnabled("parking") ? parkSlots() : []),
       // Touches programmables : seulement si elles sont permises et activées
       ...(keysActive() ? keyBlfTargets() : []),
+      ...blfTargets(),
     ]),
   ];
 }
