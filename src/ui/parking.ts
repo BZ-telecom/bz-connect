@@ -37,6 +37,10 @@ export function allBlfTargets(): string[] {
 }
 
 
+export function parkSlotAllowed(n: string): boolean {
+  return isComplete(settings) && isEnabled("parking") && parkSlots().includes(n);
+}
+
 /** Parking de l'écran Téléphone : le bouton P à côté du bouton d'appel et sa fenêtre */
 export function renderKeysParking() {
   const slots = isComplete(settings) && isEnabled("parking") ? parkSlots() : [];
@@ -106,6 +110,7 @@ function closeParkPop() {
 }
 
 async function onParkChip(n: string, busy: boolean) {
+  if (!isEnabled("parking") || !parkSlots().includes(n)) return;
   if (busy) return startCall(n); // reprendre l'appel parqué
   // En appel : toucher une place libre y parque l'appel en cours
   if (phone.call?.state === "active") return parkOn(n);
@@ -117,6 +122,7 @@ async function onParkChip(n: string, busy: boolean) {
  * ou sur la première place libre (transfert vers le numéro de parcage, ex. 70).
  */
 async function parkOn(slot?: string) {
+  if (!isEnabled("parking") || !parkSlots().length || (slot && !parkSlots().includes(slot))) return;
   const c = phone.call;
   if (!c || c.state !== "active") return;
   const target = slot || settings.parkNumber || emptySettings().parkNumber;
@@ -183,6 +189,7 @@ export function initParking() {
   window.addEventListener("hashchange", closeParkPop);
 
   $("#btn-park").addEventListener("click", async () => {
+    if (!isEnabled("parking") || !parkSlots().length) return;
     const c = phone.call;
     if (!c || c.state !== "active") return;
     const choice = await pickParkSlot();

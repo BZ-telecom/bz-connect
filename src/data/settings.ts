@@ -170,6 +170,7 @@ export function validateParkSlots(slots: string[]): string {
 export function saveCallPreferences(input: { voicemailNumber?: string; parkSlots?: string[] }) {
   const id = activeAccountId();
   if (!id) throw new Error("Aucun compte actif");
+  if (loadSettings()?.managedApi) throw new Error("Préférences du compte géré définies par le serveur");
   if (input.voicemailNumber === undefined && input.parkSlots === undefined) throw new Error("Aucune préférence à enregistrer");
   const voicemailNumber = input.voicemailNumber?.trim();
   if (voicemailNumber !== undefined && !/^\*?\d{1,8}$/.test(voicemailNumber)) throw new Error("Numéro de messagerie invalide");
@@ -187,7 +188,7 @@ function localPreferences(id: string): Partial<CallPreferences> {
 
 export function applyCallPreferences(s: Settings): Settings {
   const id = activeAccountId();
-  return id ? { ...s, ...localPreferences(id) } : s;
+  return id && !s.managedApi ? { ...s, ...localPreferences(id) } : s;
 }
 /** Réglages gardés après « Déconnexion », par compte (extension@domaine), repris à la reconnexion */
 const REMEMBER_KEY = "pbxphone.remembered.";
@@ -263,13 +264,13 @@ export function listAccounts(): Account[] {
   let migrated = false;
   if (!readJson<boolean>(PARK_DEFAULT_KEY)) {
     for (const a of list)
-      if (a.settings.parkSlots === "71-78") {
+      if (a.settings.parkSlots === "71-78" && !a.settings.managedApi) {
         a.settings = { ...a.settings, parkSlots: emptySettings().parkSlots };
         migrated = true;
       }
     writeJson(PARK_DEFAULT_KEY, true);
   }
-  const accounts = list.map((a) => ({ id: a.id, settings: { ...mapSecrets(withDefaults(a.settings), openValue), ...localPreferences(a.id) } }));
+  const accounts = list.map((a) => ({ id: a.id, settings: { ...mapSecrets(withDefaults(a.settings), openValue), ...(a.settings.managedApi ? {} : localPreferences(a.id)) } }));
   if (migrated) writeAccounts(accounts);
   // Secrets encore en clair alors que le coffre est disponible : on les chiffre maintenant
   if (
@@ -310,12 +311,12 @@ export function saveSettings(s: Settings, opts: { asNew?: boolean } = {}) {
   let id = opts.asNew ? undefined : activeAccountId();
   if (opts.asNew) id = list.find((a) => s.username && accountLabel(a.settings) === accountLabel(s))?.id;
   const i = list.findIndex((a) => a.id === id);
-  if (i >= 0) list[i] = { id: list[i].id, settings: { ...s, ...localPreferences(list[i].id) } };
+  if (i >= 0) list[i] = { id: list[i].id, settings: { ...s, ...(s.managedApi ? {} : localPreferences(list[i].id)) } };
   else {
     // Poste déjà utilisé sur cet appareil puis déconnecté : on reprend ses places de garde et
     // ses préférences locales (modifié sur place : l'appelant passe les réglages en mémoire et
     // réaffiche le formulaire ensuite)
-    const kept = s.username ? readJson<{ parkSlots?: string; prefs?: CallPreferences }>(REMEMBER_KEY + accountKey(s)) : undefined;
+    const kept = !s.managedApi && s.username ? readJson<{ parkSlots?: string; prefs?: CallPreferences }>(REMEMBER_KEY + accountKey(s)) : undefined;
     id = newId();
     if (kept?.parkSlots && (!s.parkSlots || s.parkSlots === emptySettings().parkSlots)) Object.assign(s, { parkSlots: kept.parkSlots });
     if (kept?.prefs && Object.keys(kept.prefs).length) {
@@ -343,7 +344,7 @@ export function clearSettings(): Settings | undefined {
   const gone = listAccounts().find((a) => a.id === id)?.settings;
   if (id) {
     const prefs = readJson<Record<string, CallPreferences>>(CALL_PREFS_KEY) ?? {};
-    if (gone?.username) writeJson(REMEMBER_KEY + accountKey(gone), { parkSlots: gone.parkSlots, prefs: prefs[id] });
+    if (gone?.username && !gone.managedApi) writeJson(REMEMBER_KEY + accountKey(gone), { parkSlots: gone.parkSlots, prefs: prefs[id] });
     delete prefs[id];
     writeJson(CALL_PREFS_KEY, prefs);
   }

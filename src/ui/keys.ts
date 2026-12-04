@@ -26,7 +26,7 @@ import type { BlfState } from "../sip/phone";
 import { startCall } from "./dialer";
 import { $, choose, el, sheet, toast } from "./dom";
 import { fillTile, initialOf } from "./blf-tile";
-import { allBlfTargets, renderKeysParking } from "./parking";
+import { allBlfTargets, parkSlotAllowed, renderKeysParking } from "./parking";
 
 const STATE_LABEL: Record<BlfState, string> = {
   idle: "Disponible",
@@ -77,6 +77,11 @@ function keyButton(k: ProgKey | null, i: number): HTMLButtonElement {
   b.type = "button";
   b.dataset.index = String(i);
   if (!k) {
+    if (settings.managedApi) {
+      b.hidden = true;
+      b.disabled = true;
+      return b;
+    }
     b.innerHTML = ICON_PLUS;
     b.append(el("span", undefined, "Ajouter"));
     b.setAttribute("aria-label", `Programmer la touche ${i + 1}`);
@@ -100,6 +105,9 @@ export function renderKeys() {
   // Pendant un glisser-déposer, les voyants qui changent ne redessinent pas la grille
   if (drag && !drag.allowRender) return;
   const on = keysActive();
+  if (settings.managedApi) editing = false;
+  $("#keys-edit").hidden = !!settings.managedApi;
+  $("#keys-edit").classList.toggle("on", editing);
   $<HTMLInputElement>("#pref-keys").checked = loadPrefs().keysEnabled === true;
   document.body.classList.toggle("keys-on", on);
   document.body.classList.toggle("keys-hidden", !!loadPrefs().keysHidden);
@@ -107,7 +115,7 @@ export function renderKeys() {
   renderKeysParking(); // aussi le bouton Parking du clavier, même touches coupées
   if (!on) return;
   const slots = loadKeys();
-  const n = slotCount(slots, editing);
+  const n = settings.managedApi ? slots.reduce((last, k, i) => (k ? i + 1 : last), 0) : slotCount(slots, editing);
   const max = maxKeys();
   $("#keys-count").textContent = Number.isFinite(max) ? `${usedKeys(slots)} / ${max}` : String(usedKeys(slots));
   $("#keys-hint").hidden = !editing; // avant la mise en page : il change la hauteur disponible
@@ -313,14 +321,23 @@ export function refreshKeys() {
 
 async function onKey(i: number) {
   const k = loadKeys()[i] ?? null;
+  const currentParkKey = () => {
+    const live = loadKeys()[i];
+    return !!k && k.type === "park" && live?.type === "park" && live.number === k.number && parkSlotAllowed(k.number);
+  };
+  if (k?.type === "park" && !currentParkKey()) return;
   if (!k || editing) return programKey(i);
 
   if (inCall()) {
     const c = phone.call!;
     if (k.type === "park") {
       const st = blfOf(k.number);
-      if (st === "busy" || st === "ringing") return startCall(k.number); // reprendre l'appel parqué
+      if (st === "busy" || st === "ringing") {
+        if (!currentParkKey()) return;
+        return startCall(k.number); // reprendre l'appel parqué
+      }
       try {
+        if (!currentParkKey()) return;
         await phone.blindTransfer(settings.parkNumber || "70", c.id);
         toast("Appel mis en garde");
       } catch (e) {
@@ -349,12 +366,17 @@ async function onKey(i: number) {
 
   if (BRAND.callPickup && k.type === "contact" && k.internal && k.pickup && blfOf(k.number) === "ringing" && k.number !== settings.username)
     return startCall(pickupNumber(k));
-  if (k.type === "park" && !["busy", "ringing"].includes(blfOf(k.number))) return toast(`Place ${k.number} libre`);
+  if (k.type === "park") {
+    if (!currentParkKey()) return;
+    if (!["busy", "ringing"].includes(blfOf(k.number))) return toast(`Place ${k.number} libre`);
+    if (!currentParkKey()) return;
+  }
   return startCall(k.number);
 }
 
 /** Fenêtre « Programmer la touche » */
 async function programKey(i: number) {
+  if (settings.managedApi) return;
   const cur = loadKeys()[i] ?? null;
   let type: KeyType = cur?.type ?? "contact";
   let cleared = false;
@@ -497,6 +519,7 @@ export function initKeys() {
 
   $("#keys-edit").innerHTML = ICON_EDIT;
   $("#keys-edit").addEventListener("click", () => {
+    if (settings.managedApi) return;
     editing = !editing;
     $("#keys-edit").classList.toggle("on", editing);
     renderKeys();

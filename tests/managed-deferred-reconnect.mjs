@@ -14,29 +14,76 @@ function setup() {
   let disconnects = 0;
   const calls = [{ id: 'first' }, { id: 'second' }];
   const connections = [];
+  const targets = [];
+  const keyReplacements = [];
+  const extras = [];
+  const renders = [];
   let ended;
   let config = { revision: 2, extension: '300', sipUsername: '300', sipPassword: 'new', domain: 'new.test', wssUrl: '', transport: 'udp', sipServer: 'new.test:5060', features: {}, keys: [], contacts: [], refreshSeconds: 300 };
   let pull = async () => { if (!config) throw new Error('invalid config'); return config; };
   class ManagedError extends Error { constructor(message, sessionLost = false) { super(message); this.sessionLost = sessionLost; } }
-  const state = { phone: { allCalls: calls, disconnect: async () => { disconnects++; } }, get settings() { return settings; }, get settingsGeneration() { return generation; }, setSettings(s) { settings = s; generation++; } };
+  const state = { phone: { allCalls: calls, setBlfTargets: xs => targets.push([...xs]), disconnect: async () => { disconnects++; } }, get settings() { return settings; }, get settingsGeneration() { return generation; }, setSettings(s) { settings = s; generation++; } };
   const exports = {};
   vm.runInNewContext(compiled, { exports, require(id) {
     if (id === '../../app/state') return state;
     if (id === '../../app/connection') return { connect: async () => { connections.push({ ...settings }); } };
-    if (id === '../../services/managed') return { deviceId: () => 'device', ManagedError, managedPull: (...args) => pull(...args) };
+    if (id === '../../services/managed') return { deviceId: () => 'device', ManagedError, managedLogin: async () => ({ api: 'https://api.test', userId: 'new-user', tenantId: 'tenant', deviceId: 'device', refreshToken: 'token' }), managedPull: (...args) => pull(...args) };
     if (id === '../../data/settings') return { applyCallPreferences: s => s, saveSettings() {}, emptySettings: () => ({ parkNumber: '70', parkSlots: '71-78' }) };
     if (id === '../../config/brand') return { BRAND: {} };
-    if (id === '../../modules/features') return { setFeatures() {} };
-    if (id === '../../data/keys') return { replaceKeys() {} };
-    if (id === '../../data/contacts') return { setDirectory() {} };
-    if (id === '../keys') return { refreshKeys() {} };
+    if (id === '../../modules/features') return { setFeatures: () => extras.push('features') };
+    if (id === '../../data/keys') return { replaceKeys: (keys, target) => keyReplacements.push({ keys, target }) };
+    if (id === '../../data/contacts') return { setDirectory: () => extras.push('contacts') };
+    if (id === '../keys') return { refreshKeys: () => extras.push('render') };
+    if (id === '../parking') return { allBlfTargets: () => settings.parkSlots ? settings.parkSlots.split(',') : [], renderKeysParking: () => renders.push(settings.parkSlots) };
     if (id === '../dom') return { toast() {} };
     if (id === '../identity') return { renderIdentity() {} };
     if (id === './manual') return { fillForm() {} };
     return {};
   }, Date, window: { setInterval() {} }, document: { addEventListener() {} } });
-  return { exports, state, calls, connections, ManagedError, get settings() { return settings; }, get disconnects() { return disconnects; }, set settings(s) { state.setSettings(s); }, set config(c) { config = c; }, set pull(fn) { pull = fn; }, end() { calls.shift(); ended?.(); }, listen(fn) { ended = fn; } };
+  return { exports, state, calls, connections, targets, renders, extras, keyReplacements, ManagedError, get settings() { return settings; }, get disconnects() { return disconnects; }, set settings(s) { state.setSettings(s); }, set config(c) { config = c; }, set pull(fn) { pull = fn; }, end() { calls.shift(); ended?.(); }, listen(fn) { ended = fn; } };
 }
+
+test('initial managed sign-in scopes empty keys to the new account, never the active one', async () => {
+  const h = setup();
+  h.config = { revision: 1, extension: '400', sipUsername: '400', sipPassword: 'new', domain: 'new.test', wssUrl: '', transport: 'udp', sipServer: 'new.test:5060', parkSlots: '', features: {}, keys: [], contacts: [], refreshSeconds: 300 };
+  const next = await h.exports.managedSignIn('new', 'pass', 'company');
+  assert.equal(next.username, '400');
+  assert.equal(h.settings.username, '300');
+  assert.equal(h.keyReplacements.length, 0, 'failed SIP must not overwrite either account’s saved keys');
+  assert.deepEqual(h.extras, [], 'incoming rights and contacts must not touch active account before SIP acceptance');
+  h.exports.discardManagedActivation(next);
+  h.settings = next;
+  h.exports.finishManagedActivation(next);
+  assert.equal(h.keyReplacements.length, 0, 'discarded attempt cannot later commit');
+});
+
+test('successful managed activation commits target keys and extras only after account switch', async () => {
+  const h = setup();
+  h.config = { revision: 1, extension: '400', sipUsername: '400', sipPassword: 'new', domain: 'new.test', wssUrl: '', transport: 'udp', sipServer: 'new.test:5060', parkSlots: '', features: {}, keys: [], contacts: [], refreshSeconds: 300 };
+  const next = await h.exports.managedSignIn('new', 'pass', 'company');
+  assert.equal(h.keyReplacements.length, 0);
+  h.settings = next;
+  h.exports.finishManagedActivation(next);
+  assert.equal(h.keyReplacements.at(-1)?.target?.username, '400');
+  assert.equal(h.keyReplacements.at(-1)?.keys.length, 0);
+  assert.deepEqual(h.extras, ['features', 'contacts', 'render']);
+});
+
+test('managed slot-only refresh updates live BLF subscriptions after applying settings', async () => {
+  const h = setup();
+  h.settings = { ...h.settings, parkSlots: '71,72' };
+  h.config = { revision: 2, extension: '300', sipUsername: '300', sipPassword: 'old', domain: 'old.test', wssUrl: 'wss://old.test/ws', transport: 'wss', sipServer: '', parkSlots: '73,74', features: {}, keys: [], contacts: [], refreshSeconds: 300 };
+  assert.equal(await h.exports.managedSync(false), true);
+  assert.deepEqual(h.targets.at(-1), ['73', '74']);
+  assert.equal(h.renders.at(-1), '73,74');
+});
+
+test('managed refresh removes previously programmed keys when publication has none', async () => {
+  const h = setup();
+  h.config = { revision: 2, extension: '300', sipUsername: '300', sipPassword: 'old', domain: 'old.test', wssUrl: 'wss://old.test/ws', transport: 'wss', sipServer: '', parkSlots: '', features: {}, keys: [], contacts: [], refreshSeconds: 300 };
+  assert.equal(await h.exports.managedSync(false), true);
+  assert.equal(h.keyReplacements.at(-1)?.keys.length, 0);
+});
 
 test('valid managed SIP change during two calls never automatically reconnects', async () => {
   const h = setup();

@@ -45,7 +45,7 @@ function currentSlots(): string[] {
 
 export function renderCallPreferences(panel = activePanel) {
   activePanel = panel;
-  const has = isComplete(settings);
+  const has = isComplete(settings) && !settings.managedApi;
   const parking = has && isEnabled("parking");
   const voicemail = has && isEnabled("voicemail");
   // Carte « Gardes et boîte vocale » retirée de l'affichage (demande du 4 décembre).
@@ -68,7 +68,7 @@ export function initCallPreferences() {
   $("#add-parking-slot").addEventListener("click", () => addSlot());
   $<HTMLFormElement>("#call-preferences").addEventListener("submit", (event) => {
     event.preventDefault();
-    if (!isComplete(settings)) return;
+    if (!isComplete(settings) || settings.managedApi) return;
     const parking = isEnabled("parking");
     const voicemail = isEnabled("voicemail");
     if (!parking && !voicemail) return;
