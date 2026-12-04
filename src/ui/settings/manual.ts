@@ -2,7 +2,7 @@ import { BRAND } from "../../config/brand";
 import { activate } from "../../app/accounts";
 import { addingAccount, settings } from "../../app/state";
 import { TEST_ENV } from "../../config/test-env";
-import { defaultWss, emptySettings, hostOnly, isComplete, sipServerOf, type Settings } from "../../data/settings";
+import { defaultWss, emptySettings, hostOnly, isComplete, manualParkSlots, sipServerOf, type Settings } from "../../data/settings";
 import { sipBridge } from "../../platform/sip-bridge";
 import { unlockAudio } from "../../services/tones";
 import { $, toast } from "../dom";
@@ -78,7 +78,7 @@ function readForm(): Settings {
     voicemailNumber: get("voicemailNumber") || "*97",
     voicemailBox: get("voicemailBox"),
     parkNumber: get("parkNumber") || "70",
-    parkSlots: get("parkSlots") || emptySettings().parkSlots,
+    parkSlots: manualParkSlots(get("parkSlots"), addingAccount),
     pickupGroup: get("pickupGroup") || "*8",
     pickupPrefix: get("pickupPrefix") || "**",
     debug,

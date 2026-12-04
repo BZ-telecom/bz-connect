@@ -24,7 +24,7 @@ function setup() {
     if (id === '../../app/state') return state;
     if (id === '../../app/connection') return { connect: async () => { connections.push({ ...settings }); } };
     if (id === '../../services/managed') return { deviceId: () => 'device', ManagedError, managedPull: (...args) => pull(...args) };
-    if (id === '../../data/settings') return { saveSettings() {}, emptySettings: () => ({ parkNumber: '70', parkSlots: '71-78' }) };
+    if (id === '../../data/settings') return { applyCallPreferences: s => s, saveSettings() {}, emptySettings: () => ({ parkNumber: '70', parkSlots: '71-78' }) };
     if (id === '../../config/brand') return { BRAND: {} };
     if (id === '../../modules/features') return { setFeatures() {} };
     if (id === '../../data/keys') return { replaceKeys() {} };

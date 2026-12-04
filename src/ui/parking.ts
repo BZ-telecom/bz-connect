@@ -12,7 +12,7 @@ import { $, el, sheet, toast } from "./dom";
 function parkSlots(): string[] {
   const out: string[] = [];
   // Places provisionnées (ou saisies) ; sinon les places par défaut 71-72
-  for (const part of (settings.parkSlots || emptySettings().parkSlots).split(/[,\s]+/)) {
+  for (const part of (settings.parkSlots ?? emptySettings().parkSlots).split(/[,\s]+/)) {
     const m = part.match(/^(\d+)-(\d+)$/);
     if (m) for (let n = Number(m[1]); n <= Number(m[2]) && out.length < 30; n++) out.push(String(n));
     else if (/^\d+$/.test(part)) out.push(part);
@@ -24,7 +24,7 @@ export function allBlfTargets(): string[] {
   return [
     ...new Set([
       ...blfTargets(),
-      ...(isComplete(settings) ? parkSlots() : []),
+      ...(isComplete(settings) && isEnabled("parking") ? parkSlots() : []),
       // Touches programmables : seulement si elles sont permises et activées
       ...(keysActive() ? keyBlfTargets() : []),
     ]),

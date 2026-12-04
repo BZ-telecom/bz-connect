@@ -8,7 +8,7 @@ import { phone, setSettings, settings, settingsGeneration } from "../../app/stat
 import { BRAND } from "../../config/brand";
 import { setDirectory } from "../../data/contacts";
 import { replaceKeys, type KeySlots, type ProgKey } from "../../data/keys";
-import { emptySettings, saveSettings, type Settings } from "../../data/settings";
+import { applyCallPreferences, emptySettings, saveSettings, type Settings } from "../../data/settings";
 import { setFeatures, type FeatureFlags } from "../../modules/features";
 import {
   deviceId,
@@ -205,7 +205,7 @@ export function managedSync(manual: boolean): Promise<boolean> {
       const cfg = await managedPull(s, current.managedRevision);
       // A previous account's in-flight response must not overwrite the replacement account.
       if (settingsGeneration !== generation || settings !== current || ownerOf(settings) !== owner || settings.managedRefresh !== current.managedRefresh && settings.managedRefresh !== s.refreshToken) return false;
-      const next = toSettings(settings, cfg, s);
+      const next = applyCallPreferences(toSettings(settings, cfg, s));
       const sipChanged = sipFields.some((k) => next[k] !== settings[k]);
       const changed = cfg.revision !== settings.managedRevision || sipChanged;
       setSettings(next);

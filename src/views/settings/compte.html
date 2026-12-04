@@ -41,3 +41,15 @@
             <button id="webpush-btn" class="secondary wide" type="button" hidden>Activer les notifications d'appel sur ce navigateur</button>
             <button id="reset-account" class="link danger only-phone" type="button">Déconnexion</button>
           </div>
+          <form id="call-preferences" class="account-card" hidden>
+            <h3>Gardes et boîte vocale</h3>
+            <div id="parking-preferences">
+              <p class="muted small">Garde automatique : 70. Garde 1 : 71, Garde 2 : 72 par défaut.</p>
+              <div id="parking-slot-list"></div>
+              <button id="add-parking-slot" type="button" class="secondary">Ajouter une garde</button>
+            </div>
+            <label id="voicemail-preferences">Numéro de boîte vocale
+              <input id="voicemail-preference" inputmode="tel" placeholder="*97" required />
+            </label>
+            <button type="submit" class="secondary">Enregistrer les préférences</button>
+          </form>

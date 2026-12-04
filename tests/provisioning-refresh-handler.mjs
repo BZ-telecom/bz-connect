@@ -26,9 +26,9 @@ function setup(managed) {
   const modules = {
     '../../app/state': state, '../../app/connection': connection,
     '../../services/managed': { deviceId: () => 'device', ManagedError: class ManagedError extends Error {}, managedPull: async () => config },
-    '../../data/settings': { activeAccountId: () => 'account-A', saveSettings: noop, emptySettings: () => ({ parkNumber: '70', parkSlots: '71-78' }) },
+    '../../data/settings': { applyCallPreferences: s => s, activeAccountId: () => 'account-A', saveSettings: noop, emptySettings: () => ({ parkNumber: '70', parkSlots: '71-78' }) },
     '../../config/brand': { BRAND: {} }, '../../modules/features': { setFeatures: noop }, '../../data/keys': { replaceKeys: noop }, '../../data/contacts': { setDirectory: noop },
-    '../keys': { refreshKeys: noop }, '../dom': { toast: noop }, '../identity': { renderIdentity: noop }, './manual': { fillForm: noop },
+    '../keys': { refreshKeys: noop }, '../parking': { allBlfTargets: () => [] }, '../dom': { toast: noop }, '../identity': { renderIdentity: noop }, './manual': { fillForm: noop },
   };
   const managedModule = load('../src/ui/settings/managed.ts', id => modules[id] || {}, { Date, window: { setInterval: noop }, document: { addEventListener: noop } });
   const button = { addEventListener(event, fn) { if (event === 'click') handler = fn; } };
@@ -46,7 +46,7 @@ test('delayed legacy refresh cannot overwrite or reconnect a replacement account
   const modules = {
     './managed': { isManaged: () => !!settings.managedApi },
     '../../app/state': state,
-    '../../data/settings': { activeAccountId: () => activeId, saveSettings: () => saves++, emptySettings: () => ({ parkNumber: '70', parkSlots: '71-72' }) },
+    '../../data/settings': { applyCallPreferences: s => s, activeAccountId: () => activeId, saveSettings: () => saves++, emptySettings: () => ({ parkNumber: '70', parkSlots: '71-72' }) },
     '../../services/provisioning': { fetchConfig: () => new Promise(resolve => { resolveFetch = resolve; }) },
     '../../app/connection': { connect: async () => { connects++; } },
     '../../app/native': { wake: { registerDevice: () => { wakes++; } } },
