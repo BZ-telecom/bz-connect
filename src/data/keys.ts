@@ -142,14 +142,6 @@ export function loadKeys(): KeySlots {
   return Number.isFinite(max) ? slots.slice(0, max) : slots;
 }
 
-function managedKeys(): boolean {
-  try {
-    return !!loadSettings()?.managedApi;
-  } catch {
-    return false;
-  }
-}
-
 function saveKeys(slots: KeySlots, target?: Settings) {
   let end = slots.length;
   while (end > 0 && !slots[end - 1]) end--;
@@ -161,7 +153,6 @@ function saveKeys(slots: KeySlots, target?: Settings) {
 }
 
 export function setKey(index: number, key: ProgKey | null) {
-  if (managedKeys()) return;
   const max = maxKeys();
   if (index < 0 || (Number.isFinite(max) && index >= max)) return;
   const slots = loadKeys();
@@ -172,7 +163,6 @@ export function setKey(index: number, key: ProgKey | null) {
 
 /** Déplace une touche (glisser-déposer) : échange avec la case d'arrivée, vide ou non */
 export function moveKey(from: number, to: number) {
-  if (managedKeys()) return;
   const max = maxKeys();
   if (from === to || from < 0 || to < 0 || (Number.isFinite(max) && (from >= max || to >= max))) return;
   const slots = loadKeys();
@@ -181,7 +171,7 @@ export function moveKey(from: number, to: number) {
   saveKeys(slots);
 }
 
-/** Remplace toutes les touches (configuration reçue du Compte géré) */
+/** Remplace toutes les touches d'un compte (import, réinitialisation) */
 export function replaceKeys(slots: KeySlots, target?: Settings) {
   saveKeys(slots.slice(0, Number.isFinite(maxKeys()) ? maxKeys() : slots.length).map((k) => (k ? clean(k) : null)), target);
 }

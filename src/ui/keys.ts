@@ -77,11 +77,6 @@ function keyButton(k: ProgKey | null, i: number): HTMLButtonElement {
   b.type = "button";
   b.dataset.index = String(i);
   if (!k) {
-    if (settings.managedApi) {
-      b.hidden = true;
-      b.disabled = true;
-      return b;
-    }
     b.innerHTML = ICON_PLUS;
     b.append(el("span", undefined, "Ajouter"));
     b.setAttribute("aria-label", `Programmer la touche ${i + 1}`);
@@ -105,8 +100,8 @@ export function renderKeys() {
   // Pendant un glisser-déposer, les voyants qui changent ne redessinent pas la grille
   if (drag && !drag.allowRender) return;
   const on = keysActive();
-  if (settings.managedApi) editing = false;
-  $("#keys-edit").hidden = !!settings.managedApi;
+  // Touches programmables : toujours gérées par l'app, même en Compte géré (le serveur ne donne
+  // que le droit « Présence BLF » ; la liste des touches reste sur l'appareil)
   $("#keys-edit").classList.toggle("on", editing);
   $<HTMLInputElement>("#pref-keys").checked = loadPrefs().keysEnabled === true;
   document.body.classList.toggle("keys-on", on);
@@ -115,7 +110,7 @@ export function renderKeys() {
   renderKeysParking(); // aussi le bouton Parking du clavier, même touches coupées
   if (!on) return;
   const slots = loadKeys();
-  const n = settings.managedApi ? slots.reduce((last, k, i) => (k ? i + 1 : last), 0) : slotCount(slots, editing);
+  const n = slotCount(slots, editing);
   const max = maxKeys();
   $("#keys-count").textContent = Number.isFinite(max) ? `${usedKeys(slots)} / ${max}` : String(usedKeys(slots));
   $("#keys-hint").hidden = !editing; // avant la mise en page : il change la hauteur disponible
@@ -376,7 +371,6 @@ async function onKey(i: number) {
 
 /** Fenêtre « Programmer la touche » */
 async function programKey(i: number) {
-  if (settings.managedApi) return;
   const cur = loadKeys()[i] ?? null;
   let type: KeyType = cur?.type ?? "contact";
   let cleared = false;
@@ -519,7 +513,6 @@ export function initKeys() {
 
   $("#keys-edit").innerHTML = ICON_EDIT;
   $("#keys-edit").addEventListener("click", () => {
-    if (settings.managedApi) return;
     editing = !editing;
     $("#keys-edit").classList.toggle("on", editing);
     renderKeys();

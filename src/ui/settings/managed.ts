@@ -5,9 +5,7 @@ import type { EnrollmentSession } from "../../services/enrollment-v2";
 import type { EnrollmentQr } from "../../services/enrollment-v2";
 import { savePendingEnrollment, readPendingEnrollment, clearPendingEnrollment } from "../../services/enrollment-recovery";
 import { phone, setSettings, settings, settingsGeneration } from "../../app/state";
-import { BRAND } from "../../config/brand";
 import { setDirectory } from "../../data/contacts";
-import { replaceKeys, type KeySlots, type ProgKey } from "../../data/keys";
 import { emptySettings, saveSettings, type Settings } from "../../data/settings";
 import { setFeatures, type FeatureFlags } from "../../modules/features";
 import {
@@ -103,22 +101,6 @@ function toSettings(base: Settings, cfg: ManagedConfig, s: ManagedSession): Sett
   };
 }
 
-/** Touches du portail → touches de l'app (BZ Connect : 48 au maximum, BRAND.maxKeys) */
-function toKeys(cfg: ManagedConfig): KeySlots {
-  const slots: KeySlots = [];
-  for (const k of [...cfg.keys].sort((a, b) => a.position - b.position)) {
-    let key: ProgKey | null = null;
-    const base = { label: k.label || k.target, number: k.target, internal: false, pickup: false };
-    if (k.type === "blf") key = { ...base, type: "contact", internal: true };
-    else if (k.type === "speedDial") key = { ...base, type: "contact" };
-    else if (k.type === "parking") key = { ...base, type: "park" };
-    else if (k.type === "voicemail" || k.type === "queueLogin" || k.type === "queueLogout") key = { ...base, type: "func" };
-    else if (k.type === "pickup" && BRAND.callPickup) key = { ...base, type: "func" };
-    if (key) slots[k.position - 1] = key;
-  }
-  return Array.from(slots, (k) => k ?? null);
-}
-
 /**
  * Choix de transfert du serveur, lus par le CSS (body[data-transfer]) et par l'écran d'appel :
  * "" = les deux boutons, "blind" = Transférer maintenant, "attended" = Parler d'abord, "none" = aucun.
@@ -141,7 +123,7 @@ function applyExtras(cfg: ManagedConfig, target?: Settings) {
   }
   setFeatures(cfg.features, "provisioning");
   markTransferModes(cfg.transferModes);
-  replaceKeys(toKeys(cfg));
+  // Touches programmables : gérées par l'app (le serveur ne donne que le droit « Présence BLF »)
   setDirectory(cfg.contacts);
   refreshKeys();
   refreshEvery = cfg.refreshSeconds;
@@ -163,7 +145,6 @@ export function finishManagedActivation(active: Settings) {
   pendingInitial = undefined;
   setFeatures(pending.cfg.features, "provisioning");
   markTransferModes(pending.cfg.transferModes);
-  replaceKeys(toKeys(pending.cfg), active);
   setDirectory(pending.cfg.contacts);
   refreshKeys();
   refreshEvery = pending.cfg.refreshSeconds;
@@ -324,9 +305,8 @@ async function sessionLost() {
   setSettings({ ...settings, password: "", managedRefresh: "" });
   saveSettings(settings);
   await phone.disconnect();
-  // Plus rien de ce compte ne reste affiché : touches et annuaire venaient du serveur
-  // (ils reviennent avec la configuration à la prochaine autorisation)
-  replaceKeys([]);
+  // L'annuaire venait du serveur : il disparaît (il revient à la prochaine autorisation).
+  // Les touches programmables sont à l'utilisateur : elles restent sur l'appareil.
   setDirectory([]);
   refreshKeys();
   renderIdentity();

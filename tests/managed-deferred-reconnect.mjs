@@ -57,15 +57,14 @@ test('initial managed sign-in scopes empty keys to the new account, never the ac
   assert.equal(h.keyReplacements.length, 0, 'discarded attempt cannot later commit');
 });
 
-test('successful managed activation commits target keys and extras only after account switch', async () => {
+test('successful managed activation commits extras only after account switch and never touches local keys', async () => {
   const h = setup();
   h.config = { revision: 1, extension: '400', sipUsername: '400', sipPassword: 'new', domain: 'new.test', wssUrl: '', transport: 'udp', sipServer: 'new.test:5060', parkSlots: '', features: {}, keys: [], contacts: [], refreshSeconds: 300 };
   const next = await h.exports.managedSignIn('new', 'pass', 'company');
   assert.equal(h.keyReplacements.length, 0);
   h.settings = next;
   h.exports.finishManagedActivation(next);
-  assert.equal(h.keyReplacements.at(-1)?.target?.username, '400');
-  assert.equal(h.keyReplacements.at(-1)?.keys.length, 0);
+  assert.equal(h.keyReplacements.length, 0, 'programmable keys are app-owned');
   assert.deepEqual(h.extras, ['features', 'contacts', 'render']);
 });
 
@@ -78,11 +77,11 @@ test('managed slot-only refresh updates live BLF subscriptions after applying se
   assert.equal(h.renders.at(-1), '73,74');
 });
 
-test('managed refresh removes previously programmed keys when publication has none', async () => {
+test('managed refresh never replaces app-owned programmable keys', async () => {
   const h = setup();
   h.config = { revision: 2, extension: '300', sipUsername: '300', sipPassword: 'old', domain: 'old.test', wssUrl: 'wss://old.test/ws', transport: 'wss', sipServer: '', parkSlots: '', features: {}, keys: [], contacts: [], refreshSeconds: 300 };
   assert.equal(await h.exports.managedSync(false), true);
-  assert.equal(h.keyReplacements.at(-1)?.keys.length, 0);
+  assert.equal(h.keyReplacements.length, 0);
 });
 
 test('valid managed SIP change during two calls never automatically reconnects', async () => {

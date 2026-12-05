@@ -212,7 +212,7 @@ test('initial managed key publication belongs to target account, including empty
   assert.deepEqual(JSON.parse(data.get('pbxphone.keys.400@new.test')), []);
 });
 
-test('managed programmed keys cannot be changed locally and denied parking keys disappear', () => {
+test('managed programmed keys stay editable locally (app-owned) and denied parking keys disappear', () => {
   let parking = true;
   const data = new Map();
   const managed = { username: '300', domain: 'example.test', managedApi: 'https://api.test', managedUser: 'u', parkSlots: '75' };
@@ -223,12 +223,13 @@ test('managed programmed keys cannot be changed locally and denied parking keys 
     './settings': { loadSettings: () => managed, accountKey: () => '300@example.test', activeAccountId: () => 'managed' },
   }, { localStorage: { getItem: k => data.get(k) ?? null, setItem: (k,v) => data.set(k,v) } });
   const park = { type: 'park', number: '75', label: 'Garde', internal: false, pickup: false };
-  keys.replaceKeys([park]);
-  keys.setKey(0, { ...park, number: '76' });
-  keys.moveKey(0, 1);
-  assert.equal(keys.loadKeys()[0].number, '75');
+  keys.setKey(0, { type: 'contact', number: '301', label: 'Collègue', internal: true, pickup: false });
+  keys.setKey(1, park);
+  keys.moveKey(0, 2);
+  assert.equal(keys.loadKeys()[2].number, '301');
+  assert.equal(keys.loadKeys()[1].number, '75');
   parking = false;
-  assert.equal(keys.loadKeys()[0], null);
+  assert.equal(keys.loadKeys()[1], null);
 });
 
 test('programmed parking keys lose BLF targets when parking is denied', () => {
