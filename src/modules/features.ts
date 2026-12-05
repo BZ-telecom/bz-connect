@@ -71,9 +71,6 @@ export const isEnabled = (f: Feature) => current[f] !== false;
 
 export const featureSource = () => source;
 
-/** Copie des droits en vigueur (diagnostic, rapport au support) */
-export const currentFeatures = (): FeatureFlags => ({ ...current });
-
 /**
  * Remplace les droits en vigueur. Les droits absents de `flags` restent activés.
  * `null` revient à tout activé.

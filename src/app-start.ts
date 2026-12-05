@@ -14,7 +14,7 @@ import { initCrashReporting, recordCrash } from "./services/crash";
 import { unlockAudio } from "./services/tones";
 import { listenWebCallPush } from "./services/webpush";
 import { handleDialLink } from "./ui/click-to-call";
-import { $ } from "./ui/dom";
+import { $, toast } from "./ui/dom";
 import { renderHistory } from "./ui/history";
 import { renderIdentity } from "./ui/identity";
 import { showView } from "./ui/navigation";
@@ -30,6 +30,23 @@ applyContentSecurityPolicy();
 // Journal d'activité (48 h) pour le rapport au support : avant tout le reste, pour tout capter
 initActivityLog();
 logActivity("info", "app", `BZ Connect ${APP_VERSION}`);
+
+// Coffre des secrets indisponible : mot de passe SIP et jetons gardés sans chiffrement (choix assumé),
+// mais signalé une fois par démarrage, dans le journal et à l'écran (voir data/settings.ts)
+{
+  const g = globalThis as { bzSecretsInClear?: boolean; bzVaultWarn?: () => void };
+  let warned = false;
+  g.bzVaultWarn = () => {
+    if (warned) return;
+    warned = true;
+    logActivity("warn", "securite", "Coffre des secrets indisponible : mot de passe SIP et jetons gardés sans chiffrement");
+    window.setTimeout(
+      () => toast("Attention : le coffre sécurisé de cet appareil est indisponible, ton mot de passe est gardé sans chiffrement", 8000),
+      3000,
+    );
+  };
+  if (g.bzSecretsInClear) g.bzVaultWarn();
+}
 
 // Clé de l'ancien bouton « Se connecter / Déconnecter », remplacé par DND
 try {

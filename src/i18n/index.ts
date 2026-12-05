@@ -20,8 +20,6 @@ const written = new WeakMap<Node, string>();
 const origAttr = new WeakMap<Element, Map<string, string>>();
 const writtenAttr = new WeakMap<Element, Map<string, string>>();
 
-export const currentLang = () => lang;
-
 /** Traduit une chaîne (utilisable directement dans le code). */
 export function t(fr: string): string {
   if (lang === "fr" || !fr) return fr;

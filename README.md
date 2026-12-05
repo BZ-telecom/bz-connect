@@ -195,7 +195,7 @@ docs/             Guides (voir ci-dessous)
 ### HTML des écrans
 
 `index.html` ne contient plus que le squelette de la page. Chaque écran est dans `src/views/` :
-`keypad.html`, `contacts.html`, `parking.html`, `history.html`, `settings.html` (lui-même découpé dans `settings/`), `tabs.html`, `call.html`, `overlays.html`.
+`keypad.html`, `contacts.html`, `history.html`, `settings.html` (lui-même découpé dans `settings/`), `tabs.html`, `call.html`, `overlays.html`.
 
 Une ligne `<!-- @include views/xxx.html -->` est remplacée par le fichier correspondant, au build comme en développement (plugin dans `vite.config.ts`). La page finale est identique à l'ancien `index.html` d'un seul bloc : le code TypeScript n'a pas changé.
 

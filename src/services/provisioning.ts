@@ -292,8 +292,3 @@ export function makeInlineLink(s: Settings, includeSecret: boolean, base: string
   });
   return `${base}#prov=${b64urlEncode(JSON.stringify(p))}`;
 }
-
-/** Lien (ou QR) pointant vers un fichier de configuration distant. */
-export function makeRemoteLink(configUrl: string) {
-  return `${APP_SCHEME}-config:${configUrl}`;
-}

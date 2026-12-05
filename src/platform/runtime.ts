@@ -59,7 +59,7 @@ export interface DesktopBridge {
   managedFetch?(
     url: string,
     init: { method?: "GET" | "POST"; headers?: Record<string, string>; body?: string; redirect?: RequestRedirect },
-  ): Promise<{ status: number; body: string; url?: string; contentType?: string }>;
+  ): Promise<{ status: number; body: string; url?: string; contentType?: string; etag?: string }>;
   /** Appel manqué : notification du système avec les boutons Rappeler et Plus tard */
   notifyMissed?(n: { number: string; name: string; title: string; body: string; callback: string; later: string }): void;
   /** Bouton (ou clic) d'une notification d'appel manqué */

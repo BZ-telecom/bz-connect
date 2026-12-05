@@ -379,8 +379,8 @@ ipcMain.handle("bz:managed-fetch", async (e, url, init) => {
   const u = new URL(raw);
   const prefix = "https://bzconnect01.bztelecom.ca/api/v1/";
   const route = raw.startsWith(prefix) ? raw.slice(prefix.length) : "";
-  const allowed = /^(?:auth\/(?:activate|login|mfa|refresh|logout)|devices\/[0-9a-f-]{36}\/(?:force-sync|revoke)|provisioning\/sip-credentials|enrollment\/requests(?:\/[0-9a-f-]{36}\/(?:poll|claim))?)$/.test(route)
-    || /^provisioning\/(?:config|features|blf|contacts)\.xml\?revision=[0-9]+$/.test(route);
+  const allowed = /^(?:auth\/(?:activate|login|mfa|refresh|logout)|devices\/[0-9a-f-]{36}\/(?:force-sync|revoke|applied|capabilities)|provisioning\/sip-credentials|enrollment\/requests(?:\/[0-9a-f-]{36}\/(?:poll|claim))?)$/.test(route)
+    || /^provisioning\/(?:config|permissions|contacts|blf|branding|codecs|features)\.xml\?revision=[0-9]+$/.test(route);
   // Compare the original bytes as well: URL parsing normalizes ports, dot segments and backslashes.
   if (!allowed || u.href !== raw || u.origin !== "https://bzconnect01.bztelecom.ca" || u.hash || u.username || u.password) throw new Error("Adresse refusee");
   const o = init && typeof init === "object" ? init : {};
@@ -402,8 +402,10 @@ ipcMain.handle("bz:managed-fetch", async (e, url, init) => {
         const finalUrl = res.url || u.href;
         if (res.status >= 300 && res.status < 400) throw new Error(`Reponse refusee (redirection HTTP ${res.status})`);
         if (res.redirected || finalUrl !== u.href) throw new Error("Reponse refusee (adresse finale differente)");
-        const text = await res.text();
-        return { status: res.status, body: text.slice(0, 512 * 1024), url: finalUrl, contentType: res.headers?.get("content-type") || "" };
+        const text = res.status === 204 ? "" : await res.text();
+        // ETag borne : l'app le compare au descripteur de la publication (7 XML du compte gere)
+        const etag = String(res.headers?.get("etag") || "").slice(0, 200);
+        return { status: res.status, body: text.slice(0, 512 * 1024), url: finalUrl, contentType: res.headers?.get("content-type") || "", etag };
       })(),
       new Promise((_, reject) => { timer = setTimeout(() => { ctrl.abort(); reject(new Error("Managed fetch timeout")); }, 15000); }),
     ]);

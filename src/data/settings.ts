@@ -206,7 +206,8 @@ export const accountKey = (s: Pick<Settings, "username" | "domain">) =>
 //   - Windows / Mac : app de bureau (DPAPI Windows, Trousseau macOS), globalThis.bzDesktop
 //   - iOS / Android / PWA : src/platform/secret-vault.ts (Trousseau, Keystore ou clé non
 //     exportable du navigateur), globalThis.bzVault, chargé avant les réglages (src/main.ts)
-// Sans coffre disponible, ils restent dans le stockage de l'app comme avant.
+// Sans coffre disponible, ils restent dans le stockage de l'app (choix assumé) avec un avertissement
+// visible : globalThis.bzVaultWarn, défini dans src/app-start.ts.
 
 const SEALED = "enc:v1:";
 const SECRET_FIELDS = ["password", "ha1", "pushToken", "managedRefresh"] as const;
@@ -251,6 +252,16 @@ function mapSecrets(s: Settings, f: (v: string) => string): Settings {
 function writeAccounts(list: Account[]) {
   const sealed = list.map((a) => ({ id: a.id, settings: mapSecrets(a.settings, sealValue) }));
   writeJson(ACCOUNTS_KEY, sealed);
+  // Coffre indisponible (ou refus de chiffrer) : secrets gardés en clair, choix assumé mais SIGNALÉ
+  if (sealed.some((a) => SECRET_FIELDS.some((k) => a.settings[k] && !a.settings[k]!.startsWith(SEALED)))) {
+    const g = globalThis as { bzSecretsInClear?: boolean; bzVaultWarn?: () => void };
+    g.bzSecretsInClear = true;
+    try {
+      g.bzVaultWarn?.();
+    } catch {
+      /* avertissement best-effort */
+    }
+  }
   // Ancien mot de passe, compte supprimé : son secret quitte aussi le coffre
   const inUse = sealed.flatMap((a) => SECRET_FIELDS.map((k) => a.settings[k] ?? "").filter((v) => v.startsWith(SEALED)).map((v) => v.slice(SEALED.length)));
   try {

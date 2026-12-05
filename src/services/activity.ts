@@ -94,11 +94,6 @@ export function activityEntries(): ActivityEntry[] {
   return [...entries];
 }
 
-export function clearActivity() {
-  entries = [];
-  flush();
-}
-
 const pad = (n: number, w = 2) => String(n).padStart(w, "0");
 const stamp = (t: number) => {
   const d = new Date(t);

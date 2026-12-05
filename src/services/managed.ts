@@ -3,10 +3,12 @@
 // Contrat : docs/openapi-v1.json et docs/xml-contract.md de prov_bzconnect (brouillon 1.0).
 //   1. POST /auth/activate  → jetons, avec le code du QR d'activation (serveur en ligne : bzconnect01.bztelecom.ca)
 //      ou POST /auth/login  → jetons (ou défi MFA → POST /auth/mfa), connexion par identifiants (pas encore côté serveur)
-//   2. POST /devices/{id}/force-sync → révision courante
-//   3. GET  /provisioning/{config,features,blf,contacts}.xml?revision=N
+//   2. POST /devices/{id}/force-sync → révision courante et descripteurs des 7 XML (empreinte SHA-256, ETag)
+//   3. GET  /provisioning/{config,permissions,contacts,blf,branding,codecs,features}.xml?revision=N
 //   4. POST /provisioning/sip-credentials → identifiant et mot de passe SIP (jamais dans le XML)
-//   5. POST /auth/refresh   → rotation du jeton de rafraîchissement (à usage unique)
+//   5. POST /auth/refresh   → rotation du jeton de rafraîchissement (à usage unique, sérialisée)
+//   6. POST /devices/{id}/applied → accusé « révision appliquée » (déclaration de l'appareil)
+//   Signal rapide : GET /devices/{id}/events (SSE), voir managed-events.ts
 //
 // Ce fichier ne touche pas à l'interface : il parle au serveur et vérifie ce qu'il reçoit.
 // L'application des réglages est dans src/ui/settings/managed.ts.
@@ -75,9 +77,9 @@ const PLATFORM_LABEL: Record<DevicePlatform, string> = {
 };
 
 /**
- * Fonctions que CETTE version de l'app sait afficher. Le serveur intersecte cette liste avec les
- * droits du compte. Envoyée seulement à l'activation et au QR permanent : le serveur refuse
- * (409) une liste différente au rafraîchissement d'un appareil déjà publié.
+ * Fonctions que CETTE version de l'app sait afficher (11 des 13 droits du serveur : ni mms ni
+ * queueReports, absents de l'app). Le serveur intersecte cette liste avec les droits du compte.
+ * Envoyée à l'activation et au QR permanent ; omise au rafraîchissement (= déclaration conservée).
  */
 export const APP_CAPABILITIES = [
   "incomingCalls", "outgoingCalls", "sms", "parking", "transfer", "conference",
@@ -139,10 +141,13 @@ async function call(
       });
       const expectedType = (opts.accept ?? "application/json").toLowerCase();
       const actualType = typeof r.contentType === "string" ? r.contentType.split(";", 1)[0].trim().toLowerCase() : "";
-      if (r.url !== base + path || actualType !== expectedType) throw new ManagedError("Réponse du serveur de comptes refusée");
+      // 204 (accusé /applied) : corps vide, sans type
+      if (r.url !== base + path || (r.status !== 204 && actualType !== expectedType))
+        throw new ManagedError("Réponse du serveur de comptes refusée");
+      const etag = typeof (r as { etag?: unknown }).etag === "string" ? (r as { etag: string }).etag : "";
       res = new Response(r.status === 204 || r.status === 304 ? null : r.body, {
         status: r.status,
-        headers: { "Content-Type": r.contentType! },
+        headers: { "Content-Type": r.contentType || "application/octet-stream", ...(etag ? { ETag: etag } : {}) },
       });
     } else
     res = await fetch(base + path, {
@@ -329,9 +334,26 @@ export async function managedActivate(qr: ActivationQr): Promise<ManagedSession>
   }
 }
 
-/** Jeton d'accès valide (rotation du jeton de rafraîchissement si nécessaire). */
+/**
+ * Rotation en cours par session : le jeton de rafraîchissement est à usage unique, deux rotations
+ * simultanées avec le même jeton peuvent révoquer toute la famille de sessions. On n'en lance qu'une.
+ */
+const refreshing = new WeakMap<ManagedSession, Promise<string>>();
+
+/** Jeton d'accès valide (rotation du jeton de rafraîchissement si nécessaire, une seule à la fois). */
 async function access(s: ManagedSession): Promise<string> {
   if (s.accessToken && (s.accessExpiresAt ?? 0) > Date.now()) return s.accessToken;
+  const inFlight = refreshing.get(s);
+  if (inFlight) return inFlight;
+  const task = rotate(s).finally(() => refreshing.delete(s));
+  refreshing.set(s, task);
+  return task;
+}
+
+/** Jeton d'accès pour le flux d'événements (même session, même rotation sérialisée). */
+export const managedAccessToken = (s: ManagedSession) => access(s);
+
+async function rotate(s: ManagedSession): Promise<string> {
   const t = await json<TokenPair>(
     // Pas de capacités ici : une liste différente serait refusée (409) pour un appareil déjà publié
     await call(s.api, "/auth/refresh", { body: { refreshToken: s.refreshToken, deviceId: s.deviceId, ...deviceMeta(false) } }),
@@ -387,6 +409,8 @@ export interface ManagedConfig {
   keys: { position: number; type: ManagedKeyType; label: string; target: string }[];
   contacts: { name: string; number: string }[];
   refreshSeconds: number;
+  /** Publication complète vérifiée (7 XML, empreintes) : l'accusé /applied est permis après application */
+  acknowledgeable: boolean;
   company: string;
   /** Parking provisionné (vide = valeurs par défaut de l'app : 70 et 71-72) */
   parkNumber: string;
@@ -536,27 +560,79 @@ function parseFeatures(el: Element): FeatureFlags {
   return out;
 }
 
+/** Les 7 documents d'une publication (la racine de config.xml est <provisioning>). */
+const DOCUMENTS = ["config", "permissions", "contacts", "blf", "branding", "codecs", "features"] as const;
+type DocName = (typeof DOCUMENTS)[number];
+interface DocDescriptor {
+  path: string;
+  revision: number;
+  sha256: string;
+  etag: string;
+}
+
+/** Descripteurs du snapshot : exactement les 7 documents, même révision, empreintes valides. */
+function checkDescriptors(raw: unknown, rev: number): Map<DocName, DocDescriptor> {
+  if (!Array.isArray(raw) || raw.length !== DOCUMENTS.length) throw new ManagedError("Publication incomplète");
+  const out = new Map<DocName, DocDescriptor>();
+  for (const d of raw as DocDescriptor[]) {
+    const m = /(?:^|\/)(config|permissions|contacts|blf|branding|codecs|features)\.xml(?:\?revision=(\d+))?$/.exec(
+      typeof d?.path === "string" ? d.path : "",
+    );
+    if (!m || out.has(m[1] as DocName) || d.revision !== rev || (m[2] && Number(m[2]) !== rev) ||
+      typeof d.sha256 !== "string" || !/^[0-9a-f]{64}$/i.test(d.sha256) || typeof d.etag !== "string")
+      throw new ManagedError("Publication invalide (descripteurs)");
+    out.set(m[1] as DocName, { ...d, sha256: d.sha256.toLowerCase() });
+  }
+  return out;
+}
+
+const bareEtag = (v: string) => v.trim().replace(/^W\//, "").replace(/^"|"$/g, "").toLowerCase();
+
+/** SHA-256 (hexadécimal) des octets exacts du document. */
+async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) throw new ManagedError("Vérification des empreintes impossible sur cet appareil");
+  const digest = new Uint8Array(await subtle.digest("SHA-256", bytes));
+  return [...digest].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 /** Récupère et vérifie la configuration courante. `knownRevision` = dernière révision appliquée. */
 export async function managedPull(s: ManagedSession, knownRevision: number): Promise<ManagedConfig> {
   const token = await access(s);
-  const snap = await json<{ revision: number; deviceId: string; tenantId: string; userId: string }>(
+  const snap = await json<{ revision: number; deviceId: string; tenantId: string; userId: string; documents?: unknown }>(
+    // Jamais 0 : sans révision locale (premier démarrage), on envoie 1
     await call(s.api, `/devices/${s.deviceId}/force-sync`, { body: { knownRevision: Math.max(1, knownRevision) }, token }),
   );
   if (snap.deviceId !== s.deviceId || snap.tenantId !== s.tenantId || snap.userId !== s.userId)
     throw new ManagedError("Synchronisation destinée à un autre appareil", 403);
   const rev = snap.revision;
-  if (!Number.isInteger(rev) || rev < 1) throw new ManagedError("Révision invalide");
+  if (!Number.isInteger(rev) || rev < 1 || rev > 2147483647) throw new ManagedError("Révision invalide");
   if (rev < knownRevision) throw new ManagedError("Le serveur propose une configuration plus ancienne : refusée");
 
-  const get = async (name: string) =>
-    (await call(s.api, `/provisioning/${name}.xml?revision=${rev}`, { token, accept: "application/xml" })).text();
-  const [configTxt, featuresTxt, blfTxt, contactsTxt] = await Promise.all(
-    ["config", "features", "blf", "contacts"].map(get),
-  );
-  const config = parseXml(configTxt, "provisioning", s, rev);
-  const featuresEl = parseXml(featuresTxt, "features", s, rev);
-  const blf = parseXml(blfTxt, "blf", s, rev);
-  const contactsEl = parseXml(contactsTxt, "contacts", s, rev);
+  // Serveur à jour : 7 documents liés au snapshot (empreinte + ETag). Ancien serveur : 4 XML, sans accusé.
+  const documents = snap.documents !== undefined ? checkDescriptors(snap.documents, rev) : undefined;
+  const get = async (name: DocName) => {
+    const res = await call(s.api, `/provisioning/${name}.xml?revision=${rev}`, { token, accept: "application/xml" });
+    const d = documents?.get(name);
+    if (!d) return res.text(); // ancien serveur : pas d'empreinte à vérifier
+    const copy = res.clone();
+    const bytes = await res.arrayBuffer();
+    if ((await sha256Hex(bytes)) !== d.sha256) throw new ManagedError(`Fichier ${name}.xml altéré ou d'une autre publication`);
+    // Navigateur : l'ETag peut être masqué (CORS) ; app de bureau : Electron transmet le vrai ETag, exigé
+    const etag = res.headers.get("ETag");
+    if (!etag && desktop?.managedFetch) throw new ManagedError(`Fichier ${name}.xml sans ETag`);
+    if (etag && bareEtag(etag) !== bareEtag(d.etag) && bareEtag(etag) !== d.sha256)
+      throw new ManagedError(`Fichier ${name}.xml d'une autre publication (ETag)`);
+    return copy.text();
+  };
+  const names: DocName[] = documents ? [...DOCUMENTS] : ["config", "features", "blf", "contacts"];
+  const texts = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await get(n)] as const))) as Record<DocName, string>;
+  const config = parseXml(texts.config, "provisioning", s, rev);
+  const featuresEl = parseXml(texts.features, "features", s, rev);
+  const blf = parseXml(texts.blf, "blf", s, rev);
+  const contactsEl = parseXml(texts.contacts, "contacts", s, rev);
+  // Les 3 autres documents doivent appartenir à la même publication (identité et révision)
+  if (documents) for (const n of ["permissions", "branding", "codecs"] as const) parseXml(texts[n], n, s, rev);
 
   const sip = child(config, "sip");
   const sipSettings = managedSipSettings(text(sip, "transport"), text(sip, "domain"), text(sip, "websocket"));
@@ -570,9 +646,15 @@ export async function managedPull(s: ManagedSession, knownRevision: number): Pro
       throw new ManagedError("Le serveur de comptes ne fournit pas encore le mot de passe SIP (route sip-credentials)", 404);
     throw e;
   }
-  const cred = await json<{ username: string; password: string; domain: string; revision: number; deviceId: string }>(credRes);
+  const cred = await json<{
+    username: string; password: string; domain: string; revision: number; deviceId: string; tenantId?: string; userId?: string;
+  }>(credRes);
   if (cred.deviceId !== s.deviceId || cred.revision !== rev || !cred.username?.trim() || !cred.password)
     throw new ManagedError("Identifiants SIP invalides");
+  // Serveur à jour : le secret doit aussi nommer ce compte (entreprise et utilisateur)
+  if ((documents || cred.tenantId !== undefined || cred.userId !== undefined) &&
+    (cred.tenantId !== s.tenantId || cred.userId !== s.userId))
+    throw new ManagedError("Identifiants SIP destinés à un autre compte", 403);
   if (cred.domain && cred.domain !== sipSettings.domain)
     throw new ManagedError("Domaine des identifiants SIP différent de la configuration");
 
@@ -642,7 +724,9 @@ export async function managedPull(s: ManagedSession, knownRevision: number): Pro
     features,
     keys,
     contacts,
-    refreshSeconds: Number.isFinite(refresh) && refresh >= 60 ? refresh : 300,
+    // Sondage borné à 60–300 s, même avec le flux d'événements (signal sans garantie de livraison)
+    refreshSeconds: Number.isFinite(refresh) && refresh >= 60 ? Math.min(refresh, 300) : 300,
+    acknowledgeable: !!documents,
     company: text(child(config, "company"), "name"),
     parkNumber: /^\d{1,8}$/.test(text(parking, "number")) ? text(parking, "number") : "",
     parkSlots,
@@ -650,4 +734,25 @@ export async function managedPull(s: ManagedSession, knownRevision: number): Pro
     voicemailNumber: modules.voicemail?.number ?? "",
     transferModes: transferModes(modules.transfer),
   };
+}
+
+/**
+ * Accusé « révision appliquée » : à envoyer seulement après application complète (droits, touches,
+ * annuaire ET SIP actif), jamais au téléchargement ni quand un changement SIP attend un redémarrage.
+ * 204 = déclaration de l'appareil (pas une preuve). Renvoie "ok", "conflict" (409 : reprendre le
+ * snapshot courant) ou "skipped" (version d'app inconnue, erreur réseau ou serveur).
+ */
+export async function managedApplied(s: ManagedSession, revision: number): Promise<"ok" | "conflict" | "skipped"> {
+  const appVersion = deviceMeta(false).appVersion;
+  if (typeof appVersion !== "string" || !Number.isInteger(revision) || revision < 1 || revision > 2147483647) return "skipped";
+  try {
+    const token = await access(s);
+    const body = { revision, appliedAt: new Date().toISOString(), appVersion };
+    await call(s.api, `/devices/${s.deviceId}/applied`, { body, token });
+    return "ok";
+  } catch (e) {
+    if (e instanceof ManagedError && e.status === 409) return "conflict";
+    if (e instanceof ManagedError && e.sessionLost) throw e;
+    return "skipped";
+  }
 }

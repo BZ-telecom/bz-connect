@@ -27,7 +27,7 @@ scripts/test-tel-picker.txt
 .vscode/
 Thumbs.db
 
-# Rapports d'audit npm (scripts/audit-npm.cmd, corriger-vulnerabilites*.cmd)
+# Anciens rapports d'audit npm et fichiers de travail
 audit-npm*.json
 audit-npm-ls.txt
 audit-node.txt
@@ -36,3 +36,6 @@ message-commit.txt
 tests-resultat.txt
 # Archives de partage (ex. src.zip envoye a Martin) : jamais dans le depot
 *.zip
+# Fichiers ranges par scripts/nettoyage-projet.cmd (a supprimer a la main une fois verifie)
+_archives/
+nettoyage-resultat.txt

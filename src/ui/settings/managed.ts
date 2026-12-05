@@ -13,7 +13,9 @@ import { setFeatures, type FeatureFlags } from "../../modules/features";
 import {
   deviceId,
   ManagedError,
+  managedAccessToken,
   managedActivate,
+  managedApplied,
   managedEnrollmentSession,
   managedLogin,
   managedLogout,
@@ -22,6 +24,8 @@ import {
   type ManagedConfig,
   type ManagedSession,
 } from "../../services/managed";
+import { startManagedEvents, type ManagedEventsHandle } from "../../services/managed-events";
+import { desktop } from "../../platform/runtime";
 import { el, sheet, toast } from "../dom";
 import { renderIdentity } from "../identity";
 import { refreshKeys } from "../keys";
@@ -39,6 +43,11 @@ let refreshEvery = 300;
 let pendingInitial: { target: Settings; cfg: ManagedConfig } | undefined;
 const sipFields = ["username", "authUser", "password", "domain", "wssUrl", "transport", "sipServer"] as const;
 const ownerOf = (s: Settings) => JSON.stringify([s.managedApi, s.managedTenant, s.managedUser, s.managedDevice]);
+let events: ManagedEventsHandle | undefined;
+let eventsOwner = "";
+/** Dernier accusé envoyé (compte + révision) et tentatives après conflit (409) */
+let acked = "";
+let ackConflicts = 0;
 
 function sessionFor(s: Settings): ManagedSession {
   if (session && session.userId === s.managedUser && session.tenantId === s.managedTenant &&
@@ -158,6 +167,8 @@ export function finishManagedActivation(active: Settings) {
   setDirectory(pending.cfg.contacts);
   refreshKeys();
   refreshEvery = pending.cfg.refreshSeconds;
+  ensureEvents();
+  if (session) void acknowledge(session, ownerOf(active), pending.cfg);
 }
 
 /** Droits du compte actif : ceux du Compte géré, sinon tout est permis. À appeler à chaque changement de compte. */
@@ -227,9 +238,85 @@ export function finishPendingEnrollment(qr: EnrollmentQr, expectedDevice: string
   clearPendingEnrollment(qr, expectedDevice);
 }
 
+/**
+ * Jeton de rafraîchissement changé hors synchronisation (flux d'événements, accusé) : il est à usage
+ * unique, on enregistre tout de suite le nouveau pour ne jamais réutiliser l'ancien au redémarrage.
+ */
+function keepRotation(s: ManagedSession, owner: string, before: string) {
+  if (s.refreshToken === before || ownerOf(settings) !== owner || settings.managedRefresh !== before) return;
+  setSettings({ ...settings, managedRefresh: s.refreshToken });
+  saveSettings(settings);
+}
+
+/**
+ * Accusé « révision appliquée » : seulement après application complète de la publication vérifiée
+ * (7 XML) ET avec le SIP enregistré ; jamais pour un changement SIP qui attend un redémarrage.
+ * 204 = simple déclaration de l'appareil. 409 : on reprend une fois le snapshot courant.
+ */
+async function acknowledge(s: ManagedSession, owner: string, cfg: ManagedConfig) {
+  if (!cfg.acknowledgeable || typeof managedApplied !== "function") return;
+  if ((phone as { regState?: string }).regState !== "registered") return; // SIP pas actif : pas d'accusé
+  const key = `${owner}#${cfg.revision}`;
+  if (acked === key) return;
+  const before = s.refreshToken;
+  try {
+    const result = await managedApplied(s, cfg.revision);
+    keepRotation(s, owner, before);
+    if (result === "ok") {
+      acked = key;
+      ackConflicts = 0;
+    } else if (result === "conflict" && ackConflicts++ < 1 && ownerOf(settings) === owner) void managedSync(false);
+  } catch {
+    keepRotation(s, owner, before);
+    if (ownerOf(settings) === owner) void managedSync(false); // session refusée : la synchro tranche
+  }
+}
+
+function stopEvents() {
+  events?.stop();
+  events = undefined;
+  eventsOwner = "";
+}
+
+/**
+ * Signal rapide (SSE) sur navigateur, iOS et Android. App de bureau : sondage seul (Electron ne
+ * transmet pas de flux). Chaque indice ou reconnexion déclenche une synchronisation complète.
+ */
+function ensureEvents() {
+  if (typeof startManagedEvents !== "function" || typeof managedAccessToken !== "function" || desktop?.managedFetch) return;
+  if (!isManaged() || !settings.managedRefresh) return stopEvents();
+  const owner = ownerOf(settings);
+  if (events && eventsOwner === owner) return;
+  stopEvents();
+  const s = sessionFor(settings);
+  eventsOwner = owner;
+  const mine = (events = startManagedEvents({
+    api: s.api,
+    deviceId: s.deviceId,
+    token: async () => {
+      const before = s.refreshToken;
+      const token = await managedAccessToken(s);
+      keepRotation(s, owner, before);
+      return token;
+    },
+    visible: () => !document.hidden,
+    onConnected: () => {
+      if (ownerOf(settings) === owner && Date.now() - lastSync >= 10000) void managedSync(false);
+    },
+    onRevision: (revision) => {
+      if (ownerOf(settings) === owner && revision !== settings.managedRevision) void managedSync(false);
+    },
+    onRefused: () => {
+      if (events === mine) stopEvents();
+      if (ownerOf(settings) === owner) void managedSync(false); // révoqué ou 401 : la synchro décide
+    },
+  }));
+}
+
 /** Session perdue (appareil révoqué, compte suspendu, jeton expiré) : on coupe et on demande de se reconnecter. */
 async function sessionLost() {
   if (isManaged()) clearPendingEnrollment(sessionFor(settings));
+  stopEvents();
   session = undefined;
   setSettings({ ...settings, password: "", managedRefresh: "" });
   saveSettings(settings);
@@ -275,6 +362,8 @@ export function managedSync(manual: boolean): Promise<boolean> {
       }
       // SIP transport changes need an explicit restart; connecting here can race call admission.
       if (sipChanged) toast("Configuration SIP mise à jour — redémarre l'application après tes appels", 8000);
+      else void acknowledge(s, owner, cfg); // SIP inchangé et actif : révision réellement appliquée
+      ensureEvents();
       if (manual) toast(changed ? "Configuration mise à jour" : "Configuration déjà à jour");
       return changed;
     } catch (e) {
@@ -306,6 +395,7 @@ export function managedSync(manual: boolean): Promise<boolean> {
 export async function managedSignOut(s: Settings) {
   if (!isManaged(s) || !s.managedRefresh) return;
   const owner = sessionFor(s);
+  stopEvents();
   try { await managedLogout(owner); } finally { clearPendingEnrollment(owner); }
   session = undefined;
 }
@@ -315,8 +405,13 @@ export function initManaged() {
   // Synchronisation régulière tant que l'app est ouverte (fréquence fixée par le serveur)
   window.setInterval(() => {
     if (isManaged() && !document.hidden && Date.now() - lastSync >= refreshEvery * 1000) void managedSync(false);
+    // Changement de compte (ou compte retiré) : flux de l'ancien compte fermé, celui du nouveau ouvert
+    if (eventsOwner && (!isManaged() || ownerOf(settings) !== eventsOwner)) stopEvents();
   }, 30000);
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && isManaged() && Date.now() - lastSync >= 60000) void managedSync(false);
+    if (document.hidden) return events?.pause();
+    // Retour au premier plan : lecture complète (autoritative), puis flux rouvert
+    if (isManaged() && Date.now() - lastSync >= 60000) void managedSync(false);
+    events?.resume();
   });
 }
