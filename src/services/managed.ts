@@ -395,13 +395,25 @@ export interface ManagedConfig {
   modules: ModuleSettings;
   /** Numéro de la messagerie (voicemail.number) ; vide = valeur par défaut de l'app (*97) */
   voicemailNumber: string;
+  /** Transfert permis : "" = les deux, "blind", "attended" ou "none" (le droit transfer reste à part) */
+  transferModes: string;
+}
+
+/**
+ * Choix de transfert : blindEnabled / attendedEnabled d'abord ; l'ancien alias « modes » ne sert
+ * que s'ils sont absents (il ne doit jamais réactiver un choix explicitement à false).
+ */
+function transferModes(t: ModuleSettings["transfer"]): string {
+  const blind = t?.blindEnabled ?? (t?.modes ? t.modes.includes("blind") : true);
+  const attended = t?.attendedEnabled ?? (t?.modes ? t.modes.includes("attended") : true);
+  return blind && attended ? "" : blind ? "blind" : attended ? "attended" : "none";
 }
 
 /** Réglages connus du bloc <modules> de features.xml (contrat du 5 décembre 2026) */
 export interface ModuleSettings {
   parking?: { slots?: string[] };
   voicemail?: { number?: string };
-  transfer?: { modes?: ("blind" | "attended")[] };
+  transfer?: { blindEnabled?: boolean; attendedEnabled?: boolean; modes?: ("blind" | "attended")[] };
   conference?: { maxParticipants?: number };
   cdr?: { retentionDays?: number };
   recording?: { mode?: "onDemand" | "always" };
@@ -412,6 +424,7 @@ export interface ModuleSettings {
 const E164 = /^\+[1-9]\d{7,14}$/;
 const intIn = (min: number, max: number) => (v: string[]) =>
   v.length === 1 && /^[1-9]\d{0,8}$/.test(v[0]) && Number(v[0]) >= min && Number(v[0]) <= max ? Number(v[0]) : undefined;
+const bool = (v: string[]) => (v.length === 1 && (v[0] === "true" || v[0] === "false") ? v[0] === "true" : undefined);
 const oneOf = <T extends string>(allowed: readonly T[]) => (v: string[]) =>
   v.length === 1 && (allowed as readonly string[]).includes(v[0]) ? (v[0] as T) : undefined;
 
@@ -423,8 +436,10 @@ const MODULE_RULES: Record<string, Record<string, (values: string[]) => unknown>
   },
   voicemail: { number: (v) => (v.length === 1 && /^[0-9*#+]{1,16}$/.test(v[0]) ? v[0] : undefined) },
   transfer: {
-    modes: (v) =>
-      v.length >= 1 && new Set(v).size === v.length && v.every((x) => x === "blind" || x === "attended") ? v : undefined,
+    // Deux choix séparés (contrat corrigé du 5 décembre) ; « modes » n'est qu'un alias de transition
+    blindEnabled: bool,
+    attendedEnabled: bool,
+    modes: (v) => (new Set(v).size === v.length && v.every((x) => x === "blind" || x === "attended") ? v : undefined),
   },
   conference: { maxParticipants: intIn(3, 10) },
   cdr: { retentionDays: intIn(1, 365) },
@@ -633,5 +648,6 @@ export async function managedPull(s: ManagedSession, knownRevision: number): Pro
     parkSlots,
     modules,
     voicemailNumber: modules.voicemail?.number ?? "",
+    transferModes: transferModes(modules.transfer),
   };
 }

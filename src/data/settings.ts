@@ -40,6 +40,8 @@ export interface Settings {
   managedDevice: string; // identifiant d'appareil activé sur le serveur (vide = celui de l'installation)
   managedRevision: number; // dernière révision de configuration appliquée
   managedFeatures: string; // droits reçus (JSON), appliqués dès le démarrage
+  /** Choix de transfert du serveur : "" = les deux, "blind", "attended" ou "none" */
+  managedTransfer: string;
 }
 
 export type Presence = "available" | "away" | "dnd";
@@ -101,6 +103,7 @@ export const emptySettings = (): Settings => ({
   managedDevice: "",
   managedRevision: 0,
   managedFeatures: "",
+  managedTransfer: "",
 });
 
 export const emptyForwarding = (): Forwarding => ({

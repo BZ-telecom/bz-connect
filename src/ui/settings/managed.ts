@@ -90,6 +90,7 @@ function toSettings(base: Settings, cfg: ManagedConfig, s: ManagedSession): Sett
     parkSlots: cfg.parkSlots,
     // Messagerie : réglage voicemail.number du serveur, sinon la valeur par défaut (*97)
     voicemailNumber: cfg.voicemailNumber || emptySettings().voicemailNumber,
+    managedTransfer: cfg.transferModes,
   };
 }
 
@@ -109,6 +110,18 @@ function toKeys(cfg: ManagedConfig): KeySlots {
   return Array.from(slots, (k) => k ?? null);
 }
 
+/**
+ * Choix de transfert du serveur, lus par le CSS (body[data-transfer]) et par l'écran d'appel :
+ * "" = les deux boutons, "blind" = Transférer maintenant, "attended" = Parler d'abord, "none" = aucun.
+ * Le droit « transfer » lui-même reste géré par le module (bouton masqué s'il est coupé).
+ */
+function markTransferModes(modes: string) {
+  const body = typeof document === "undefined" ? undefined : document.body;
+  if (!body?.dataset) return; // hors navigateur (tests) : rien à afficher
+  if (modes) body.dataset.transfer = modes;
+  else delete body.dataset.transfer;
+}
+
 /** Droits, touches et annuaire reçus */
 function applyExtras(cfg: ManagedConfig, target?: Settings) {
   if (target) {
@@ -118,6 +131,7 @@ function applyExtras(cfg: ManagedConfig, target?: Settings) {
     return;
   }
   setFeatures(cfg.features, "provisioning");
+  markTransferModes(cfg.transferModes);
   replaceKeys(toKeys(cfg));
   setDirectory(cfg.contacts);
   refreshKeys();
@@ -139,6 +153,7 @@ export function finishManagedActivation(active: Settings) {
       settings.username !== active.username || settings.domain !== active.domain) return;
   pendingInitial = undefined;
   setFeatures(pending.cfg.features, "provisioning");
+  markTransferModes(pending.cfg.transferModes);
   replaceKeys(toKeys(pending.cfg), active);
   setDirectory(pending.cfg.contacts);
   refreshKeys();
@@ -147,6 +162,7 @@ export function finishManagedActivation(active: Settings) {
 
 /** Droits du compte actif : ceux du Compte géré, sinon tout est permis. À appeler à chaque changement de compte. */
 export function applyAccountFeatures() {
+  markTransferModes(isManaged() ? settings.managedTransfer : "");
   if (!isManaged()) return setFeatures(null);
   try {
     setFeatures(JSON.parse(settings.managedFeatures || "{}") as Partial<FeatureFlags>, "provisioning");

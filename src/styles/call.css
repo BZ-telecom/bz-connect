@@ -534,3 +534,11 @@ html[data-theme="light"] .ctl:not(.on) svg {
     transition: none;
   }
 }
+
+/* Transfert : choix permis par le serveur (body[data-transfer], compte géré) */
+body[data-transfer="none"] #btn-transfer,
+body[data-transfer="none"] #transfer-panel,
+body[data-transfer="attended"] #transfer-blind,
+body[data-transfer="blind"] #transfer-consult {
+  display: none !important;
+}

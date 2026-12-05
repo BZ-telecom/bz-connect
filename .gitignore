@@ -33,3 +33,4 @@ audit-npm-ls.txt
 audit-node.txt
 verif-deps-*.txt
 message-commit.txt
+tests-resultat.txt
