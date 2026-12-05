@@ -25,7 +25,7 @@ import {
   type ManagedSession,
 } from "../../services/managed";
 import { startManagedEvents, type ManagedEventsHandle } from "../../services/managed-events";
-import { desktop } from "../../platform/runtime";
+import { desktop, isNative } from "../../platform/runtime";
 import { el, sheet, toast } from "../dom";
 import { renderIdentity } from "../identity";
 import { refreshKeys } from "../keys";
@@ -279,11 +279,14 @@ function stopEvents() {
 }
 
 /**
- * Signal rapide (SSE) sur navigateur, iOS et Android. App de bureau : sondage seul (Electron ne
- * transmet pas de flux). Chaque indice ou reconnexion déclenche une synchronisation complète.
+ * Signal rapide (SSE) : PWA servie par le serveur de comptes seulement (même origine, le serveur
+ * n'autorise pas d'autre origine en CORS). Sondage seul ailleurs : Electron ne transmet pas de flux
+ * et, sur iOS / Android, CapacitorHttp met la réponse en mémoire jusqu'à la fin (~240 s), sans streaming.
+ * Chaque indice ou reconnexion déclenche une synchronisation complète.
  */
 function ensureEvents() {
-  if (typeof startManagedEvents !== "function" || typeof managedAccessToken !== "function" || desktop?.managedFetch) return;
+  if (typeof startManagedEvents !== "function" || typeof managedAccessToken !== "function" || desktop?.managedFetch || isNative) return;
+  if (typeof location !== "undefined" && settings.managedApi && !settings.managedApi.startsWith(location.origin + "/")) return;
   if (!isManaged() || !settings.managedRefresh) return stopEvents();
   const owner = ownerOf(settings);
   if (events && eventsOwner === owner) return;
