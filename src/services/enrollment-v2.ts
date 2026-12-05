@@ -106,7 +106,9 @@ export class EnrollmentRequest {
           // Diagnostic : code HTTP et code d'erreur du serveur (jamais le corps complet)
           let code = '';
           try { const j = JSON.parse((await r.text()).slice(0, 2048)) as { code?: unknown }; if (typeof j.code === 'string' && /^[A-Z_]{2,40}$/.test(j.code)) code = ' ' + j.code; } catch { /* corps illisible */ }
-          throw new Error(`Réponse de confirmation refusée (HTTP ${r.status}${code})`);
+          // Étape en cause : demande initiale, attente de confirmation ou récupération de la session
+          const step = path === '' ? 'demande' : path.endsWith('/poll') ? 'attente' : 'récupération';
+          throw new Error(`Réponse de confirmation refusée (HTTP ${r.status}${code}, étape ${step})`);
         }
         const text = await r.text();
         if (text.length > 16384) throw new Error('Réponse trop grande');

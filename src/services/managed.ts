@@ -51,6 +51,16 @@ export function deviceId(): string {
   return id;
 }
 
+/** Retient comme identifiant de cette installation celui qui vient d'être accepté par le serveur. */
+export function adoptDeviceId(id: string) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id)) return;
+  try {
+    localStorage.setItem(DEVICE_KEY, id);
+  } catch {
+    /* identifiant pour cette session seulement */
+  }
+}
+
 /** Nouvel identifiant d'appareil (après un conflit : cet identifiant a déjà été activé sur le serveur). */
 function newDeviceId(): string {
   const id = crypto.randomUUID().toLowerCase();

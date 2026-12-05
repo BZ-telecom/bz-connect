@@ -35,10 +35,21 @@ protocol.registerSchemesAsPrivileged([
 // Auto-test du mode SIP (developpement uniquement) : profil temporaire, voir tests/sip-selftest.cjs
 const SELFTEST = !app.isPackaged && process.env.BZ_SIP_SELFTEST === "1";
 if (SELFTEST) app.setPath("userData", path.join(require("node:os").tmpdir(), "bz-direct-selftest"));
-// Donnees de l'app (comptes, mot de passe chiffre, historique, journal SIP) : on garde le
-// dossier de l'ancien nom « Bz Direct ». Sans cette ligne, le renommage en BZ Connect
-// ferait repartir chaque utilisateur de zero (dossier %APPDATA%\BZ Connect vide).
-else app.setPath("userData", path.join(app.getPath("appData"), "Bz Direct"));
+// Donnees de l'app (comptes, mot de passe chiffre, historique, journal SIP) : %APPDATA%\Bz connect.
+// Premier lancement apres le renommage : on recopie l'ancien dossier « Bz Direct » pour que
+// personne ne reparte de zero. L'ancien dossier est garde tel quel (copie de securite).
+else {
+  const appData = app.getPath("appData");
+  const userData = path.join(appData, "Bz connect");
+  const legacy = path.join(appData, "Bz Direct");
+  const hasData = (dir) => fs.existsSync(path.join(dir, "Local Storage"));
+  try {
+    if (!hasData(userData) && hasData(legacy)) fs.cpSync(legacy, userData, { recursive: true, force: false, errorOnExist: false });
+  } catch (e) {
+    console.error("Migration du dossier Bz Direct impossible :", e);
+  }
+  app.setPath("userData", userData);
+}
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
@@ -651,7 +662,7 @@ const sipLink = new SipUdpLink({
   onTrace: (line) => traceSip(line),
 });
 
-// Journal des messages SIP (%APPDATA%\Bz Direct\sip-trace.log, dossier de l'ancien nom), remis a zero au-dela de 2 Mo
+// Journal des messages SIP (%APPDATA%\Bz connect\sip-trace.log), remis a zero au-dela de 2 Mo
 // et vide de tout message de plus de 48 heures (au demarrage, puis toutes les heures).
 const TRACE_WINDOW_MS = 48 * 3600 * 1000;
 let sipTracePath;

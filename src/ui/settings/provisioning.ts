@@ -1,6 +1,6 @@
 import { isManaged, managedActivateSignIn, managedEnrollmentSignIn, retryPendingEnrollment, finishPendingEnrollment, managedSync } from "./managed";
 import { EnrollmentRequest, parseEnrollmentQr, type EnrollmentQr } from "../../services/enrollment-v2";
-import { deviceId, ManagedError } from "../../services/managed";
+import { adoptDeviceId, deviceId, ManagedError } from "../../services/managed";
 import { readPendingEnrollment, preflightPendingEnrollment } from "../../services/enrollment-recovery";
 import { desktop } from "../../platform/runtime";
 import { parseActivationQr, type ActivationQr } from "../../services/managed";
@@ -115,7 +115,7 @@ async function applyActivation(qr: ActivationQr) {
 }
 
 async function applyEnrollment(qr: EnrollmentQr) {
-  const id = deviceId();
+  let id = deviceId();
   if (readPendingEnrollment(qr, id)) {
     if (phone.allCalls.length) { toast("Termine l'appel en cours avant de réessayer"); return; }
     const body = el("p", "summary", "Cet appareil est déjà autorisé. Réessayer la configuration sans nouvelle demande ni courriel ?");
@@ -151,19 +151,31 @@ async function applyEnrollment(qr: EnrollmentQr) {
     return response;
   } : fetch.bind(window);
   let commitStarted = false;
-  const request = new EnrollmentRequest(qr, id, async (pair) => {
-    const next = await managedEnrollmentSignIn(qr, pair, id);
+  const makeRequest = (devId: string) => new EnrollmentRequest(qr, devId, async (pair) => {
+    const next = await managedEnrollmentSignIn(qr, pair, devId);
+    adoptDeviceId(devId); // identifiant accepté : il devient celui de cette installation
     setAddingAccount(isComplete(settings));
     if (!await activate(next, "Compte géré activé"))
       throw new Error("Appareil autorisé, mais la connexion SIP a échoué. Scanne le QR de nouveau après vérification du poste.");
-    finishPendingEnrollment(qr, id);
+    finishPendingEnrollment(qr, devId);
   }, transport, () => {
     commitStarted = true;
     const button = $<HTMLButtonElement>("#sheet-ok");
     button.disabled = true;
     button.textContent = "Activation en cours…";
   });
-  try { await request.start(); } catch (e) {
+  let request = makeRequest(id);
+  try {
+    try { await request.start(); } catch (e) {
+      // Refus dès la demande (avant tout courriel) : l'identifiant de cette installation peut déjà
+      // appartenir à un autre poste sur ce serveur (même PC, autre compte). On réessaie une fois
+      // avec un identifiant neuf ; il ne sera retenu que si l'activation réussit (adoptDeviceId).
+      if (!/HTTP (?:403|409)\b[^)]*étape demande/.test((e as Error).message)) throw e;
+      id = crypto.randomUUID().toLowerCase();
+      request = makeRequest(id);
+      await request.start();
+    }
+  } catch (e) {
     // Le détail (code HTTP, code du serveur) aide le support ; il est aussi gardé dans le journal d'activité
     toast(`Demande de confirmation refusée : ${(e as Error).message}`, 10000);
     return;
