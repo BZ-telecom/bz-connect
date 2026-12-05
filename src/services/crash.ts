@@ -1,4 +1,5 @@
 import { activityText } from "./activity";
+import { redactSecrets } from "./redact";
 // Rapports de plantage et d'erreurs.
 // - Erreurs JavaScript (exceptions, promesses rejetées) capturées automatiquement
 // - Plantages natifs Android (enregistrés au plantage, remontés au lancement suivant)
@@ -48,14 +49,14 @@ export function clearCrashes() {
 }
 
 export function recordCrash(r: Omit<CrashReport, "at"> & { at?: number }) {
-  const message = (r.message || "Erreur inconnue").slice(0, 500);
+  const message = redactSecrets(r.message || "Erreur inconnue").slice(0, 500);
   if (IGNORED.some((re) => re.test(message))) return;
   const sig = `${r.kind}:${message}`;
   const now = Date.now();
   if (now - (recent.get(sig) ?? 0) < 60_000) return; // même erreur répétée : une fois par minute
   recent.set(sig, now);
 
-  const report: CrashReport = { at: r.at ?? now, kind: r.kind, message, stack: r.stack?.slice(0, 4000) };
+  const report: CrashReport = { at: r.at ?? now, kind: r.kind, message, stack: r.stack ? redactSecrets(r.stack).slice(0, 4000) : undefined };
   const list = [report, ...listCrashes()].slice(0, MAX);
   try {
     localStorage.setItem(KEY, JSON.stringify(list));

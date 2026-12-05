@@ -1,5 +1,6 @@
 import { phone, settings } from "../app/state";
 import { contactName } from "../data/contacts";
+import { isEnabled } from "../modules/features";
 import {
   deleteVoicemail,
   listVoicemail,
@@ -126,10 +127,11 @@ export function initVoicemail() {
     $("#vm-btn").classList.toggle("has-messages", m.waiting);
   };
 
-  // Messagerie vocale : liste des messages (messagerie visuelle) si la passerelle le permet,
-  // sinon appel direct de la messagerie (*97)
+  // Messagerie vocale : le bouton reste toujours là et peut toujours composer la messagerie
+  // (*97, relève du PBX). La messagerie visuelle (liste et écoute dans l'app) demande en plus le
+  // droit « voicemail » du serveur pour un Compte géré, et une passerelle configurée.
   $("#vm-btn").addEventListener("click", () => {
-    if (vmAvailable(settings)) void voicemailSheet();
+    if (isEnabled("voicemail") && vmAvailable(settings)) void voicemailSheet();
     else void startCall(settings.voicemailNumber || "*97");
   });
 }

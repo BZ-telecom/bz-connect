@@ -200,10 +200,13 @@ const REMEMBER_KEY = "pbxphone.remembered.";
 export const accountKey = (s: Pick<Settings, "username" | "domain">) =>
   `${s.username}@${s.domain}`.trim().toLowerCase();
 
-// ---- Secrets chiffrés (app de bureau)
-// Sur Windows / Mac, le mot de passe SIP, le HA1 et le jeton push sont chiffrés avec le coffre
-// du système (DPAPI Windows, Trousseau macOS) via l'app de bureau avant d'être stockés.
-// Ailleurs (navigateur, PWA), ils restent dans le stockage de l'app : préférer le HA1.
+// ---- Secrets chiffrés
+// Le mot de passe SIP, le HA1, le jeton push et le jeton du Compte géré passent par le coffre
+// du système avant d'être stockés :
+//   - Windows / Mac : app de bureau (DPAPI Windows, Trousseau macOS), globalThis.bzDesktop
+//   - iOS / Android / PWA : src/platform/secret-vault.ts (Trousseau, Keystore ou clé non
+//     exportable du navigateur), globalThis.bzVault, chargé avant les réglages (src/main.ts)
+// Sans coffre disponible, ils restent dans le stockage de l'app comme avant.
 
 const SEALED = "enc:v1:";
 const SECRET_FIELDS = ["password", "ha1", "pushToken", "managedRefresh"] as const;
@@ -211,8 +214,13 @@ const SECRET_FIELDS = ["password", "ha1", "pushToken", "managedRefresh"] as cons
 interface SecretVault {
   sealSecret?(v: string): string;
   openSecret?(v: string): string;
+  /** Coffre iOS / Android / PWA : efface les secrets qui ne sont plus référencés */
+  retainSecrets?(inUse: string[]): void;
 }
-const vault = (): SecretVault | undefined => (globalThis as { bzDesktop?: SecretVault }).bzDesktop;
+const vault = (): SecretVault | undefined => {
+  const g = globalThis as { bzDesktop?: SecretVault; bzVault?: SecretVault };
+  return g.bzDesktop?.sealSecret ? g.bzDesktop : g.bzVault;
+};
 
 function sealValue(v: string): string {
   if (!v || v.startsWith(SEALED) || !vault()?.sealSecret) return v;
@@ -241,10 +249,15 @@ function mapSecrets(s: Settings, f: (v: string) => string): Settings {
 
 /** Écrit la liste des comptes, secrets chiffrés quand c'est possible. */
 function writeAccounts(list: Account[]) {
-  writeJson(
-    ACCOUNTS_KEY,
-    list.map((a) => ({ id: a.id, settings: mapSecrets(a.settings, sealValue) })),
-  );
+  const sealed = list.map((a) => ({ id: a.id, settings: mapSecrets(a.settings, sealValue) }));
+  writeJson(ACCOUNTS_KEY, sealed);
+  // Ancien mot de passe, compte supprimé : son secret quitte aussi le coffre
+  const inUse = sealed.flatMap((a) => SECRET_FIELDS.map((k) => a.settings[k] ?? "").filter((v) => v.startsWith(SEALED)).map((v) => v.slice(SEALED.length)));
+  try {
+    vault()?.retainSecrets?.(inUse);
+  } catch {
+    /* coffre indisponible : rien à nettoyer */
+  }
 }
 
 const withDefaults = (s: Partial<Settings>): Settings => ({

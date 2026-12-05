@@ -4,6 +4,7 @@
 import AVFoundation
 import Capacitor
 import Foundation
+import Security
 
 @objc(BzCallPlugin)
 public class BzCallPlugin: CAPPlugin, CAPBridgedPlugin {
@@ -21,6 +22,8 @@ public class BzCallPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "setMuted", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getLastCrash", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setCallActive", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "secretLoad", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "secretSave", returnType: CAPPluginReturnPromise),
     ]
 
     func emit(_ event: String, _ data: [String: Any]) {
@@ -109,5 +112,58 @@ public class BzCallPlugin: CAPPlugin, CAPBridgedPlugin {
     /// Android seulement (service au premier plan) : CallKit garde l'audio actif sur iOS.
     @objc func setCallActive(_ call: CAPPluginCall) {
         call.resolve()
+    }
+    // MARK: - Coffre des secrets (src/platform/secret-vault.ts)
+    // Tous les secrets des comptes (mot de passe SIP, jetons) en un seul bloc JSON, gardé dans le
+    // Trousseau iOS : chiffré par le système, lisible après le premier déverrouillage, jamais
+    // synchronisé vers un autre appareil (ThisDeviceOnly).
+
+    private let vaultService = "ca.bztelecom.bzconnect.vault"
+    private let vaultAccount = "secrets"
+
+    private func vaultQuery() -> [String: Any] {
+        return [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: vaultService,
+            kSecAttrAccount as String: vaultAccount,
+        ]
+    }
+
+    /// Renvoie { data: "<JSON des secrets>" } ("" si le coffre est vide).
+    @objc func secretLoad(_ call: CAPPluginCall) {
+        var query = vaultQuery()
+        query[kSecReturnData as String] = true
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
+        var out: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &out)
+        if status == errSecItemNotFound {
+            call.resolve(["data": ""])
+            return
+        }
+        guard status == errSecSuccess, let data = out as? Data, let text = String(data: data, encoding: .utf8) else {
+            call.reject("Coffre des secrets illisible (\(status))")
+            return
+        }
+        call.resolve(["data": text])
+    }
+
+    /// Remplace tout le coffre par { data: "<JSON des secrets>" }.
+    @objc func secretSave(_ call: CAPPluginCall) {
+        let data = Data((call.getString("data") ?? "").utf8)
+        let attributes: [String: Any] = [
+            kSecValueData as String: data,
+            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+        ]
+        var status = SecItemUpdate(vaultQuery() as CFDictionary, attributes as CFDictionary)
+        if status == errSecItemNotFound {
+            var add = vaultQuery()
+            add.merge(attributes) { _, new in new }
+            status = SecItemAdd(add as CFDictionary, nil)
+        }
+        if status == errSecSuccess {
+            call.resolve()
+        } else {
+            call.reject("Coffre des secrets indisponible (\(status))")
+        }
     }
 }

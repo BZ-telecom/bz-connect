@@ -34,3 +34,5 @@ audit-node.txt
 verif-deps-*.txt
 message-commit.txt
 tests-resultat.txt
+# Archives de partage (ex. src.zip envoye a Martin) : jamais dans le depot
+*.zip

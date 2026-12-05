@@ -9,7 +9,8 @@
 //      on répond automatiquement ; s'il a refusé, on rejette.
 // Le plugin natif « BzCall » se trouve dans native/ios et native/android.
 
-import { registerPlugin, type PluginListenerHandle } from "@capacitor/core";
+import type { PluginListenerHandle } from "@capacitor/core";
+import { BzCallNative } from "./bzcall";
 import type { Settings } from "../data/settings";
 import type { Phone } from "../sip/phone";
 
@@ -58,7 +59,8 @@ interface BzCallPlugin {
   ): Promise<PluginListenerHandle>;
 }
 
-const BzCall = registerPlugin<BzCallPlugin>("BzCall");
+// Enregistré une seule fois pour toute l'app (voir ./bzcall.ts)
+const BzCall = BzCallNative as unknown as BzCallPlugin;
 
 /** Haut-parleur sur iPhone / Android (sans effet dans un navigateur) */
 export async function setNativeSpeaker(on: boolean) {

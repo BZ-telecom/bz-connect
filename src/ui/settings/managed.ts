@@ -234,8 +234,13 @@ async function sessionLost() {
   setSettings({ ...settings, password: "", managedRefresh: "" });
   saveSettings(settings);
   await phone.disconnect();
+  // Plus rien de ce compte ne reste affiché : touches et annuaire venaient du serveur
+  // (ils reviennent avec la configuration à la prochaine autorisation)
+  replaceKeys([]);
+  setDirectory([]);
+  refreshKeys();
   renderIdentity();
-  toast("Ton accès au Compte géré a été retiré ou a expiré : reconnecte-toi", 8000);
+  toast("Cet appareil a été retiré du Compte géré, ou ton accès a expiré : scanne de nouveau le QR pour te reconnecter", 10000);
 }
 
 /** Recharge la configuration du Compte géré. Renvoie true si quelque chose a changé. */

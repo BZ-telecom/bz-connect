@@ -11,6 +11,8 @@
 // à chaque écriture, puis toutes les heures). Il reste sur l'appareil (localStorage) et ne
 // part que dans le rapport que l'utilisateur envoie lui-même au support.
 
+import { redactSecrets } from "./redact";
+
 export type ActivityLevel = "action" | "info" | "warn" | "error";
 
 export interface ActivityEntry {
@@ -74,7 +76,8 @@ const scheduleFlush = () => {
 /** Ajoute une ligne au journal. */
 export function logActivity(level: ActivityLevel, category: string, message: string) {
   load();
-  const m = String(message ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_MSG);
+  // Jamais de secret dans le journal (jetons, QR, codes, mots de passe) : voir ./redact.ts
+  const m = redactSecrets(String(message ?? "")).replace(/\s+/g, " ").trim().slice(0, MAX_MSG);
   if (!m) return;
   const now = Date.now();
   const sig = `${level}|${category}|${m}`;

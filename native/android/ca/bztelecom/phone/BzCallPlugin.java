@@ -19,6 +19,15 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.google.firebase.messaging.FirebaseMessaging;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.util.Base64;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyStore;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
 
 /** Pont Capacitor entre le natif Android et le JavaScript (src/wake.ts). */
 @CapacitorPlugin(name = "BzCall")
@@ -167,5 +176,65 @@ public class BzCallPlugin extends Plugin {
             getContext().stopService(i);
         }
         call.resolve();
+    }
+    // ---- Coffre des secrets (src/platform/secret-vault.ts)
+    // Le JS confie ici tous les secrets des comptes (mot de passe SIP, jetons) en un seul bloc JSON.
+    // Le bloc est chiffré en AES-256-GCM avec une clé de l'Android Keystore : elle ne quitte jamais
+    // le matériel sécurisé du téléphone et n'est pas exportable. Rien n'est écrit en clair.
+
+    private static final String VAULT_ALIAS = "bzconnect.vault";
+    private static final String VAULT_PREFS = "bzvault";
+
+    private SecretKey vaultKey() throws Exception {
+        KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
+        ks.load(null);
+        KeyStore.Entry entry = ks.getEntry(VAULT_ALIAS, null);
+        if (entry instanceof KeyStore.SecretKeyEntry) return ((KeyStore.SecretKeyEntry) entry).getSecretKey();
+        KeyGenerator gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+        gen.init(new KeyGenParameterSpec.Builder(VAULT_ALIAS, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setKeySize(256)
+            .build());
+        return gen.generateKey();
+    }
+
+    /** Renvoie { data: "<JSON des secrets>" } ("" si le coffre est vide). */
+    @PluginMethod
+    public void secretLoad(PluginCall call) {
+        try {
+            String stored = getContext().getSharedPreferences(VAULT_PREFS, Context.MODE_PRIVATE).getString("blob", null);
+            JSObject r = new JSObject();
+            if (stored == null || !stored.contains(":")) {
+                r.put("data", "");
+                call.resolve(r);
+                return;
+            }
+            String[] parts = stored.split(":", 2);
+            byte[] iv = Base64.decode(parts[0], Base64.NO_WRAP);
+            byte[] enc = Base64.decode(parts[1], Base64.NO_WRAP);
+            Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(Cipher.DECRYPT_MODE, vaultKey(), new GCMParameterSpec(128, iv));
+            r.put("data", new String(c.doFinal(enc), StandardCharsets.UTF_8));
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject("Coffre des secrets illisible", e);
+        }
+    }
+
+    /** Remplace tout le coffre par { data: "<JSON des secrets>" }. */
+    @PluginMethod
+    public void secretSave(PluginCall call) {
+        String data = call.getString("data", "");
+        try {
+            Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(Cipher.ENCRYPT_MODE, vaultKey());
+            byte[] enc = c.doFinal(data.getBytes(StandardCharsets.UTF_8));
+            String stored = Base64.encodeToString(c.getIV(), Base64.NO_WRAP) + ":" + Base64.encodeToString(enc, Base64.NO_WRAP);
+            getContext().getSharedPreferences(VAULT_PREFS, Context.MODE_PRIVATE).edit().putString("blob", stored).apply();
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Coffre des secrets indisponible", e);
+        }
     }
 }
