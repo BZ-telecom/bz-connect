@@ -267,6 +267,20 @@ export function parseActivationQr(raw: string): ActivationQr | undefined {
   };
 }
 
+/** Raisons de refus d'activation renvoyées par le serveur (contrat du 4 décembre) */
+const ACTIVATION_MESSAGES: Record<string, string> = {
+  ACTIVATION_INVALID: "Code d'activation invalide ou expiré : demande un nouveau code",
+  ACTIVATION_CONSUMED: "Ce code d'activation a déjà été utilisé : demande un nouveau code",
+  DEVICE_ALREADY_ACTIVE:
+    "Cet appareil est encore actif sur ce compte : déconnecte-le depuis l'app ou demande à l'administrateur de le révoquer",
+  DEVICE_QUOTA_REACHED:
+    "Nombre maximal d'appareils atteint pour ce compte : demande à l'administrateur d'en révoquer un ou d'augmenter le quota",
+  LICENSE_INACTIVE: "Licence inactive ou expirée pour ce compte : contacte l'administrateur",
+  USER_INACTIVE: "Ce compte est suspendu ou archivé : contacte l'administrateur",
+  TENANT_INACTIVE: "L'entreprise de ce compte est suspendue : contacte l'administrateur",
+  ROLE_NOT_ALLOWED: "Ce compte n'est pas un compte téléphone (rôle non permis) : contacte l'administrateur",
+};
+
 /** Active cet appareil avec le code du QR (usage unique) et ouvre la session. */
 export async function managedActivate(qr: ActivationQr): Promise<ManagedSession> {
   const attempt = async (id: string) =>
@@ -275,16 +289,15 @@ export async function managedActivate(qr: ActivationQr): Promise<ManagedSession>
     return await attempt(deviceId());
   } catch (e) {
     if (!(e instanceof ManagedError)) throw e;
-    // Identifiant déjà connu du serveur : cas de secours seulement (déconnexion faite hors ligne,
-    // réinstallation, ancienne version). Normalement, la déconnexion révoque l'appareil et prépare
-    // elle-même un identifiant neuf (managedLogout). Le code n'est pas consommé : on réessaie une fois.
+    // Cet identifiant d'installation appartient à un autre utilisateur sur ce serveur
+    // (cette installation change de compte) : le code n'est pas consommé, on réessaie
+    // une fois avec un identifiant neuf. Un appareil révoqué du même utilisateur, lui,
+    // est réactivé par le serveur avec le même identifiant.
     if (e.code === "REVISION_CONFLICT") return attempt(newDeviceId());
-    if (e.code === "ACTIVATION_CONSUMED")
-      throw new ManagedError("Ce code d'activation a déjà été utilisé : demande un nouveau code", e.status, e.code);
-    if (e.status === 401)
-      throw new ManagedError("Code d'activation invalide ou expiré : demande un nouveau code", e.status, e.code);
+    const reason = ACTIVATION_MESSAGES[e.code] ?? (e.status === 401 ? ACTIVATION_MESSAGES.ACTIVATION_INVALID : undefined);
+    if (reason) throw new ManagedError(`${reason} (${e.status}${e.code ? " " + e.code : ""})`, e.status, e.code);
     if (e.status === 403)
-      throw new ManagedError("Activation refusée : nombre maximal d'appareils atteint ou licence inactive", e.status, e.code);
+      throw new ManagedError(`Activation refusée par le serveur de comptes (403${e.code ? " " + e.code : ""})`, e.status, e.code);
     throw e;
   }
 }
@@ -305,10 +318,8 @@ async function access(s: ManagedSession): Promise<string> {
 /**
  * Déconnexion d'un compte géré : révoque cet appareil sur le serveur pour libérer sa place
  * dans le quota d'appareils du compte, puis ferme la session.
- *
- * Le serveur refuse de réactiver un identifiant d'appareil déjà connu, même révoqué :
- * après une révocation réussie, la prochaine activation de cette installation part donc
- * d'un identifiant neuf. Il ne coûte aucune place, l'ancien appareil étant révoqué.
+ * L'identifiant d'installation reste le même : le serveur réactive un appareil révoqué
+ * avec le même identifiant au prochain code d'activation (réactivation, 4 décembre).
  */
 export async function managedLogout(s: ManagedSession) {
   let token: string;
@@ -319,7 +330,6 @@ export async function managedLogout(s: ManagedSession) {
   }
   try {
     await call(s.api, `/devices/${s.deviceId}/revoke`, { body: { reason: "Déconnexion depuis BZ Connect" }, token });
-    if (s.deviceId === deviceId()) newDeviceId();
     return; // la révocation ferme aussi les sessions de cet appareil
   } catch {
     /* révocation impossible (réseau, ancien serveur) : simple fermeture de session */
