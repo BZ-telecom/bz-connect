@@ -22,7 +22,8 @@ function load({ docs = {}, descriptors, cred, desktopEtag = true, extra = {} } =
   const bodies = Object.fromEntries(NAMES.map(n => [n, docs[n] ?? xml(n, n === 'config'
     ? '<sip><transport>WSS</transport><domain>sip.example.test</domain><websocket>wss://sip.example.test/ws</websocket></sip><account><extension>300</extension></account>'
     : '')]));
-  const desc = descriptors ?? NAMES.map(n => ({ path: `/api/v1/provisioning/${n}.xml?revision=2`, revision: 2, sha256: sha(bodies[n]), etag: `"${sha(bodies[n])}"` }));
+  // Format du serveur en production (OpenAPI) : objet indexé par nom, path sans ?revision
+  const desc = descriptors ?? Object.fromEntries(NAMES.map(n => [n, { path: `/provisioning/${n}.xml`, revision: 2, sha256: sha(bodies[n]), etag: `"${sha(bodies[n])}"` }]));
   const requests = [];
   const desktop = { managedFetch: async (url, init) => {
     requests.push({ url, init });
@@ -56,6 +57,18 @@ test('7 XML vérifiés (empreinte + ETag) : publication accusable, aucun mélang
   for (const n of NAMES) assert.ok(requests.some(r => r.url.endsWith(`/provisioning/${n}.xml?revision=2`)), n);
 });
 
+test('format tableau des descripteurs : aussi accepté', async () => {
+  const body = n => xml(n, n === 'config' ? '<sip><transport>WSS</transport><domain>sip.example.test</domain><websocket>wss://sip.example.test/ws</websocket></sip><account><extension>300</extension></account>' : '');
+  const list = NAMES.map(n => ({ path: `/provisioning/${n}.xml`, revision: 2, sha256: sha(body(n)), etag: `"${sha(body(n))}"` }));
+  const cfg = await load({ descriptors: list }).m.managedPull(session(), 1);
+  assert.equal(cfg.acknowledgeable, true);
+});
+
+test('objet : clé et chemin doivent nommer le même document', async () => {
+  const swapped = Object.fromEntries(NAMES.map(n => [n, { path: `/provisioning/${n === 'blf' ? 'contacts' : n}.xml`, revision: 2, sha256: 'a'.repeat(64), etag: '' }]));
+  await assert.rejects(load({ descriptors: swapped }).m.managedPull(session(), 1), /descripteur/);
+});
+
 test('un XML dont l\'empreinte ne correspond pas fait refuser toute la révision', async () => {
   const bad = NAMES.map(n => ({ path: `provisioning/${n}.xml`, revision: 2, sha256: 'a'.repeat(64), etag: '"x"' }));
   const { m } = load({ descriptors: bad });
@@ -67,9 +80,9 @@ test('descripteurs incomplets, doublés ou d\'une autre révision : refusés', a
   const six = NAMES.slice(0, 6).map(n => ({ path: `provisioning/${n}.xml`, revision: 2, sha256: 'a'.repeat(64), etag: '' }));
   await assert.rejects(load({ descriptors: six }).m.managedPull(session(), 1), /incompl/);
   const dup = [...six, { path: 'provisioning/config.xml', revision: 2, sha256: 'a'.repeat(64), etag: '' }];
-  await assert.rejects(load({ descriptors: dup }).m.managedPull(session(), 1), /descripteurs/);
+  await assert.rejects(load({ descriptors: dup }).m.managedPull(session(), 1), /descripteur/);
   const other = NAMES.map(n => ({ path: `provisioning/${n}.xml`, revision: 3, sha256: 'a'.repeat(64), etag: '' }));
-  await assert.rejects(load({ descriptors: other }).m.managedPull(session(), 1), /descripteurs/);
+  await assert.rejects(load({ descriptors: other }).m.managedPull(session(), 1), /descripteur/);
 });
 
 test('app de bureau : ETag exigé et comparé au descripteur', async () => {

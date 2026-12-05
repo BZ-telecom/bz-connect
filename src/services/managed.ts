@@ -570,18 +570,28 @@ interface DocDescriptor {
   etag: string;
 }
 
-/** Descripteurs du snapshot : exactement les 7 documents, même révision, empreintes valides. */
+/**
+ * Descripteurs du snapshot : exactement les 7 documents, même révision, empreintes valides.
+ * Format du serveur (OpenAPI) : objet indexé par nom, { config: { path, revision, sha256, etag }, … }
+ * avec path = "/provisioning/<nom>.xml". Un tableau des mêmes descripteurs est aussi accepté.
+ */
 function checkDescriptors(raw: unknown, rev: number): Map<DocName, DocDescriptor> {
-  if (!Array.isArray(raw) || raw.length !== DOCUMENTS.length) throw new ManagedError("Publication incomplète");
+  if (!raw || typeof raw !== "object") throw new ManagedError("Publication invalide (descripteurs absents)");
+  const entries: [string | undefined, DocDescriptor][] = Array.isArray(raw)
+    ? (raw as DocDescriptor[]).map((d) => [undefined, d])
+    : Object.entries(raw as Record<string, DocDescriptor>);
+  if (entries.length !== DOCUMENTS.length) throw new ManagedError(`Publication incomplète (${entries.length} documents sur 7)`);
   const out = new Map<DocName, DocDescriptor>();
-  for (const d of raw as DocDescriptor[]) {
+  for (const [key, d] of entries) {
     const m = /(?:^|\/)(config|permissions|contacts|blf|branding|codecs|features)\.xml(?:\?revision=(\d+))?$/.exec(
       typeof d?.path === "string" ? d.path : "",
     );
-    if (!m || out.has(m[1] as DocName) || d.revision !== rev || (m[2] && Number(m[2]) !== rev) ||
-      typeof d.sha256 !== "string" || !/^[0-9a-f]{64}$/i.test(d.sha256) || typeof d.etag !== "string")
-      throw new ManagedError("Publication invalide (descripteurs)");
-    out.set(m[1] as DocName, { ...d, sha256: d.sha256.toLowerCase() });
+    const name = m?.[1] as DocName | undefined;
+    if (!m || !name || (key !== undefined && key !== name) || out.has(name) || d.revision !== rev ||
+      (m[2] && Number(m[2]) !== rev) || typeof d.sha256 !== "string" || !/^[0-9a-f]{64}$/i.test(d.sha256) ||
+      typeof d.etag !== "string")
+      throw new ManagedError(`Publication invalide (descripteur ${key ?? name ?? "inconnu"})`);
+    out.set(name, { ...d, sha256: d.sha256.toLowerCase() });
   }
   return out;
 }
