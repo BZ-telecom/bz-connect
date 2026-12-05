@@ -13,7 +13,7 @@
 
 import { BRAND } from "../config/brand";
 import type { EnrollmentSession } from "./enrollment-v2";
-import { desktop } from "../platform/runtime";
+import { capacitor, desktop } from "../platform/runtime";
 import { sipBridge } from "../platform/sip-bridge";
 import { FEATURES, type FeatureFlags } from "../modules/features";
 
@@ -51,25 +51,47 @@ export function deviceId(): string {
   return id;
 }
 
-/** Retient comme identifiant de cette installation celui qui vient d'être accepté par le serveur. */
-export function adoptDeviceId(id: string) {
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id)) return;
-  try {
-    localStorage.setItem(DEVICE_KEY, id);
-  } catch {
-    /* identifiant pour cette session seulement */
-  }
+// ── Identité de l'appareil envoyée au serveur (contrat du 5 décembre 2026) ──
+// Un seul identifiant fixe par installation, même en changeant de compte : le serveur accepte
+// le même UUID sur plusieurs comptes (le quota compte les associations actives de chaque compte).
+
+declare const __APP_VERSION__: string;
+export type DevicePlatform = "windows" | "macos" | "linux" | "ios" | "android" | "web";
+
+/** Plateforme de cette installation : Electron (Windows, macOS, Linux), Capacitor (iOS, Android) ou PWA. */
+export function devicePlatform(): DevicePlatform {
+  const d = desktop?.platform;
+  if (d === "win32") return "windows";
+  if (d === "darwin") return "macos";
+  if (d === "linux") return "linux";
+  const c = capacitor?.getPlatform?.();
+  if (c === "ios") return "ios";
+  if (c === "android") return "android";
+  return "web";
 }
 
-/** Nouvel identifiant d'appareil (après un conflit : cet identifiant a déjà été activé sur le serveur). */
-function newDeviceId(): string {
-  const id = crypto.randomUUID().toLowerCase();
-  try {
-    localStorage.setItem(DEVICE_KEY, id);
-  } catch {
-    /* identifiant pour cette session seulement */
-  }
-  return id;
+const PLATFORM_LABEL: Record<DevicePlatform, string> = {
+  windows: "Windows", macos: "Mac", linux: "Linux", ios: "iOS", android: "Android", web: "Navigateur",
+};
+
+/**
+ * Fonctions que CETTE version de l'app sait afficher. Le serveur intersecte cette liste avec les
+ * droits du compte. Envoyée seulement à l'activation et au QR permanent : le serveur refuse
+ * (409) une liste différente au rafraîchissement d'un appareil déjà publié.
+ */
+export const APP_CAPABILITIES = [
+  "incomingCalls", "outgoingCalls", "sms", "parking", "transfer", "conference",
+  "blf", "contacts", "cdr", "recording", "voicemail",
+] as const;
+
+/** Champs optionnels d'identité : plateforme, nom, version et (à l'activation) capacités. */
+export function deviceMeta(withCapabilities: boolean): Record<string, unknown> {
+  const platform = devicePlatform();
+  const meta: Record<string, unknown> = { platform, deviceName: `BZ Connect ${PLATFORM_LABEL[platform]}` };
+  const version = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "";
+  if (/^\d+\.\d+\.\d+$/.test(version) && version.length <= 32) meta.appVersion = version;
+  if (withCapabilities) meta.capabilities = [...APP_CAPABILITIES];
+  return meta;
 }
 
 export class ManagedError extends Error {
@@ -293,17 +315,12 @@ const ACTIVATION_MESSAGES: Record<string, string> = {
 
 /** Active cet appareil avec le code du QR (usage unique) et ouvre la session. */
 export async function managedActivate(qr: ActivationQr): Promise<ManagedSession> {
-  const attempt = async (id: string) =>
-    sessionFrom(qr.api, await json<TokenPair>(await call(qr.api, "/auth/activate", { body: { code: qr.code, deviceId: id } })), id);
+  const id = deviceId(); // identifiant fixe de cette installation, quel que soit le compte
   try {
-    return await attempt(deviceId());
+    const body = { code: qr.code, deviceId: id, ...deviceMeta(true) };
+    return sessionFrom(qr.api, await json<TokenPair>(await call(qr.api, "/auth/activate", { body })), id);
   } catch (e) {
     if (!(e instanceof ManagedError)) throw e;
-    // Cet identifiant d'installation appartient à un autre utilisateur sur ce serveur
-    // (cette installation change de compte) : le code n'est pas consommé, on réessaie
-    // une fois avec un identifiant neuf. Un appareil révoqué du même utilisateur, lui,
-    // est réactivé par le serveur avec le même identifiant.
-    if (e.code === "REVISION_CONFLICT") return attempt(newDeviceId());
     const reason = ACTIVATION_MESSAGES[e.code] ?? (e.status === 401 ? ACTIVATION_MESSAGES.ACTIVATION_INVALID : undefined);
     if (reason) throw new ManagedError(`${reason} (${e.status}${e.code ? " " + e.code : ""})`, e.status, e.code);
     if (e.status === 403)
@@ -316,7 +333,8 @@ export async function managedActivate(qr: ActivationQr): Promise<ManagedSession>
 async function access(s: ManagedSession): Promise<string> {
   if (s.accessToken && (s.accessExpiresAt ?? 0) > Date.now()) return s.accessToken;
   const t = await json<TokenPair>(
-    await call(s.api, "/auth/refresh", { body: { refreshToken: s.refreshToken, deviceId: s.deviceId } }),
+    // Pas de capacités ici : une liste différente serait refusée (409) pour un appareil déjà publié
+    await call(s.api, "/auth/refresh", { body: { refreshToken: s.refreshToken, deviceId: s.deviceId, ...deviceMeta(false) } }),
   );
   const next = sessionFrom(s.api, t, s.deviceId);
   if (next.tenantId !== s.tenantId || next.userId !== s.userId) throw new ManagedError("Session incohérente", 401);
@@ -328,8 +346,8 @@ async function access(s: ManagedSession): Promise<string> {
 /**
  * Déconnexion d'un compte géré : révoque cet appareil sur le serveur pour libérer sa place
  * dans le quota d'appareils du compte, puis ferme la session.
- * L'identifiant d'installation reste le même : le serveur réactive un appareil révoqué
- * avec le même identifiant au prochain code d'activation (réactivation, 4 décembre).
+ * L'identifiant d'installation reste le même : après un retrait, une nouvelle autorisation
+ * (QR permanent + courriel) recrée l'association de ce compte avec le même UUID.
  */
 export async function managedLogout(s: ManagedSession) {
   let token: string;
@@ -373,6 +391,85 @@ export interface ManagedConfig {
   /** Parking provisionné (vide = valeurs par défaut de l'app : 70 et 71-72) */
   parkNumber: string;
   parkSlots: string;
+  /** Réglages des modules publiés dans <modules> (seulement les modules effectifs qui en ont) */
+  modules: ModuleSettings;
+  /** Numéro de la messagerie (voicemail.number) ; vide = valeur par défaut de l'app (*97) */
+  voicemailNumber: string;
+}
+
+/** Réglages connus du bloc <modules> de features.xml (contrat du 5 décembre 2026) */
+export interface ModuleSettings {
+  parking?: { slots?: string[] };
+  voicemail?: { number?: string };
+  transfer?: { modes?: ("blind" | "attended")[] };
+  conference?: { maxParticipants?: number };
+  cdr?: { retentionDays?: number };
+  recording?: { mode?: "onDemand" | "always" };
+  sms?: { dids?: string[]; defaultDid?: string };
+  mms?: { maxBytes?: number };
+}
+
+const E164 = /^\+[1-9]\d{7,14}$/;
+const intIn = (min: number, max: number) => (v: string[]) =>
+  v.length === 1 && /^[1-9]\d{0,8}$/.test(v[0]) && Number(v[0]) >= min && Number(v[0]) <= max ? Number(v[0]) : undefined;
+const oneOf = <T extends string>(allowed: readonly T[]) => (v: string[]) =>
+  v.length === 1 && (allowed as readonly string[]).includes(v[0]) ? (v[0] as T) : undefined;
+
+/** Validation de chaque réglage connu : undefined = valeur invalide (toute la révision est refusée). */
+const MODULE_RULES: Record<string, Record<string, (values: string[]) => unknown>> = {
+  parking: {
+    slots: (v) =>
+      v.length <= 20 && new Set(v).size === v.length && v.every((x) => /^[1-9]\d{0,5}$/.test(x) && x !== "70") ? v : undefined,
+  },
+  voicemail: { number: (v) => (v.length === 1 && /^[0-9*#+]{1,16}$/.test(v[0]) ? v[0] : undefined) },
+  transfer: {
+    modes: (v) =>
+      v.length >= 1 && new Set(v).size === v.length && v.every((x) => x === "blind" || x === "attended") ? v : undefined,
+  },
+  conference: { maxParticipants: intIn(3, 10) },
+  cdr: { retentionDays: intIn(1, 365) },
+  recording: { mode: oneOf(["onDemand", "always"] as const) },
+  sms: {
+    dids: (v) => (v.length <= 20 && new Set(v).size === v.length && v.every((x) => E164.test(x)) ? v : undefined),
+    defaultDid: (v) => (v.length === 1 && E164.test(v[0]) ? v[0] : undefined),
+  },
+  mms: { maxBytes: intIn(1, 15728640) },
+};
+
+/**
+ * Lit <modules> : <module name="…"><setting name="…"><value>…</value></setting></module>.
+ * Un module n'y figure que s'il est effectif ET qu'il a des réglages : on lit d'abord le booléen.
+ * Modules et réglages inconnus : ignorés (versions futures). Réglage connu invalide : révision refusée.
+ */
+function parseModules(featuresEl: Element, features: FeatureFlags): ModuleSettings {
+  const out: Record<string, Record<string, unknown>> = {};
+  const block = child(featuresEl, "modules");
+  if (!block) return out as ModuleSettings;
+  for (const mod of block.children) {
+    if (mod.namespaceURI !== NS || mod.localName !== "module") continue;
+    const name = mod.getAttribute("name") ?? "";
+    const rules = MODULE_RULES[name];
+    if (!rules) continue; // module inconnu de cette version
+    if ((features as Record<string, boolean>)[name] !== true) continue; // droit non effectif : réglages sans objet
+    const settings: Record<string, unknown> = {};
+    for (const setting of mod.children) {
+      if (setting.namespaceURI !== NS || setting.localName !== "setting") continue;
+      const key = setting.getAttribute("name") ?? "";
+      const rule = rules[key];
+      if (!rule) continue; // réglage inconnu de cette version
+      const values = [...setting.children]
+        .filter((v) => v.namespaceURI === NS && v.localName === "value")
+        .map((v) => v.textContent?.trim() ?? "");
+      const value = rule(values);
+      if (value === undefined) throw new ManagedError(`Réglage ${name}.${key} invalide dans la configuration`);
+      settings[key] = value;
+    }
+    out[name] = settings;
+  }
+  const sms = out.sms as ModuleSettings["sms"] | undefined;
+  if (sms?.defaultDid && !(sms.dids ?? []).includes(sms.defaultDid))
+    throw new ManagedError("Réglage sms.defaultDid absent de sms.dids");
+  return out as ModuleSettings;
 }
 
 function parseXml(text: string, root: string, s: ManagedSession, revision: number): Element {
@@ -512,7 +609,12 @@ export async function managedPull(s: ManagedSession, knownRevision: number): Pro
   }) : [];
   if (posteSlots && (posteValues.length > 20 || new Set(posteValues).size !== posteValues.length))
     throw new ManagedError("Places de garde invalides");
-  const parkSlots = posteSlots ? posteValues.join(",") : slotsElement ? (slotsXml ? (expandSlots(slotsXml), slotsXml) : "") :
+  const features = parseFeatures(featuresEl);
+  const modules = parseModules(featuresEl, features);
+  // Places : réglage parking.slots du bloc <modules> d'abord, puis l'ancien <parkingSlots> (transition)
+  const moduleSlots = modules.parking?.slots;
+  const parkSlots = moduleSlots ? moduleSlots.join(",") : posteSlots ? posteValues.join(",") :
+    slotsElement ? (slotsXml ? (expandSlots(slotsXml), slotsXml) : "") :
     parkFromKeys.length ? expandSlots([...new Set(parkFromKeys)].join(",")).join(",") : "71-72";
 
   return {
@@ -522,12 +624,14 @@ export async function managedPull(s: ManagedSession, knownRevision: number): Pro
     sipUsername: cred.username,
     sipPassword: cred.password,
     ...sipSettings,
-    features: parseFeatures(featuresEl),
+    features,
     keys,
     contacts,
     refreshSeconds: Number.isFinite(refresh) && refresh >= 60 ? refresh : 300,
     company: text(child(config, "company"), "name"),
     parkNumber: /^\d{1,8}$/.test(text(parking, "number")) ? text(parking, "number") : "",
     parkSlots,
+    modules,
+    voicemailNumber: modules.voicemail?.number ?? "",
   };
 }

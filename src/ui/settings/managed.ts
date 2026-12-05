@@ -88,6 +88,8 @@ function toSettings(base: Settings, cfg: ManagedConfig, s: ManagedSession): Sett
     // Parking : la liste provisionnée seulement ; sinon les valeurs par défaut (70, places 71-72)
     parkNumber: cfg.parkNumber || emptySettings().parkNumber,
     parkSlots: cfg.parkSlots,
+    // Messagerie : réglage voicemail.number du serveur, sinon la valeur par défaut (*97)
+    voicemailNumber: cfg.voicemailNumber || emptySettings().voicemailNumber,
   };
 }
 

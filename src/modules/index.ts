@@ -50,12 +50,15 @@ export const MODULES: readonly AppModule[] = [
 
   // ── Base ──
   { id: "audio-output", init: initAudioOutput },
-  { id: "history", init: initHistory },
+  // Historique des appels : droit « cdr » du serveur (onglet Historique)
+  { id: "history", feature: "cdr", init: initHistory, views: ["history"] },
   { id: "settings-extras", init: initSettingsExtras },
 
   // ── Activables ──
   { id: "contacts", feature: "contacts", init: initContacts, views: ["contacts"] },
   { id: "parking", feature: "parking", init: initParking, ui: ["#park-btn", "#park-pop"], callUi: ["#btn-park"] },
+  // Boîte vocale : toujours disponible, comme les appels (relève du PBX, *97) ;
+  // seul son numéro vient du serveur (voicemail.number). Voir tests/parking-regressions.mjs
   { id: "voicemail", init: initVoicemail, ui: ["#vm-btn"] },
 
   // ── Base ──

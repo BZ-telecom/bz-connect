@@ -6,6 +6,18 @@ const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const CLOCK_SKEW_MS = 60_000;
 // Access credentials are signed JWTs, unlike the opaque 43-character poll/claim/refresh tokens.
 const ACCESS_JWT = /^[A-Za-z0-9_-]{2,512}\.[A-Za-z0-9_-]{2,2048}\.[A-Za-z0-9_-]{16,512}$/;
+/** Raisons de refus du QR permanent renvoyées par le serveur (contrat du 5 décembre 2026) */
+const ENROLLMENT_MESSAGES: Record<string, string> = {
+  ENROLLMENT_NOT_FOUND: "Ce QR n'est plus valide (réémis ou révoqué) : demande le QR à jour à l'administrateur",
+  USER_INACTIVE: "Ce compte est suspendu ou archivé : contacte l'administrateur",
+  TENANT_INACTIVE: "L'entreprise de ce compte est suspendue : contacte l'administrateur",
+  LICENSE_INACTIVE: "Licence inactive ou expirée pour ce compte : contacte l'administrateur",
+  DEVICE_QUOTA_REACHED: "Nombre maximal d'appareils atteint pour ce compte : demande à l'administrateur d'en retirer un ou d'augmenter le quota",
+  DEVICE_ALREADY_ACTIVE: "Cet appareil est déjà actif sur ce compte : retire-le dans le portail ou utilise le compte déjà configuré",
+  ENROLLMENT_EXPIRED: "La demande a expiré (10 minutes) : scanne le QR de nouveau",
+  ENROLLMENT_DENIED: "La demande a été refusée dans le courriel de confirmation",
+  RATE_LIMITED: "Trop de demandes : patiente quelques minutes avant de réessayer",
+};
 const invalid = (): never => { throw new Error('Invitation gérée invalide'); };
 const exact = (o: unknown, keys: string[]): Record<string, unknown> => {
   if (!o || typeof o !== 'object' || Array.isArray(o) || Object.keys(o).length !== keys.length || keys.some(k => !Object.prototype.hasOwnProperty.call(o, k))) return invalid();
@@ -81,6 +93,8 @@ export class EnrollmentRequest {
   readonly onClaimStart?: () => void;
   readonly fetcher: typeof fetch;
   readonly timeoutMs: number;
+  /** Champs optionnels d'identité envoyés avec la demande (plateforme, nom, version, capacités) */
+  metadata: Record<string, unknown> = {};
   constructor(invitation: EnrollmentQr, deviceId: string, activate: (session: EnrollmentSession) => Promise<void> | void, fetcher: typeof fetch = fetch, onClaimStart?: () => void, timeoutMs = 15000) {
     if (!UUID.test(deviceId)) throw new Error('Invitation gérée invalide (identifiant d\'appareil non UUID)');
     if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) invalid();
@@ -90,7 +104,7 @@ export class EnrollmentRequest {
     if (this.status === 'claiming' || this.status === 'activating' || this.status === 'claimed') return false;
     this.controller.abort(); this.pollToken = ''; this.id = ''; this.status = 'cancelled'; return true;
   }
-  private async post(path: string, body: Record<string,string>, expected: number): Promise<Record<string,unknown>> {
+  private async post(path: string, body: Record<string,unknown>, expected: number): Promise<Record<string,unknown>> {
     const url = this.invitation.server + '/api/v1/enrollment/requests' + path;
     let timer: ReturnType<typeof setTimeout>;
     const deadline = new Promise<never>((_, reject) => {
@@ -108,7 +122,8 @@ export class EnrollmentRequest {
           try { const j = JSON.parse((await r.text()).slice(0, 2048)) as { code?: unknown }; if (typeof j.code === 'string' && /^[A-Z_]{2,40}$/.test(j.code)) code = ' ' + j.code; } catch { /* corps illisible */ }
           // Étape en cause : demande initiale, attente de confirmation ou récupération de la session
           const step = path === '' ? 'demande' : path.endsWith('/poll') ? 'attente' : 'récupération';
-          throw new Error(`Réponse de confirmation refusée (HTTP ${r.status}${code}, étape ${step})`);
+          const reason = ENROLLMENT_MESSAGES[code.trim()];
+          throw new Error(reason ? `${reason} (${r.status}${code}, étape ${step})` : `Réponse de confirmation refusée (HTTP ${r.status}${code}, étape ${step})`);
         }
         const text = await r.text();
         if (text.length > 16384) throw new Error('Réponse trop grande');
@@ -120,7 +135,7 @@ export class EnrollmentRequest {
     if (this.status !== 'preview') throw new Error('Demande déjà lancée');
     this.status = 'pending';
     try {
-      const reply = await this.post('',{enrollmentId:this.invitation.enrollmentId,deviceId:this.deviceId},202);
+      const reply = await this.post('',{...this.metadata,enrollmentId:this.invitation.enrollmentId,deviceId:this.deviceId},202);
       // Diagnostic sans secret : noms des champs reçus et contrôles qui échouent (jamais le jeton lui-même)
       const why = (r: Record<string, unknown>): string => {
         const out = [`champs: ${Object.keys(r).join(',')}`];
