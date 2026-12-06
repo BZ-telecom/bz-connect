@@ -21,8 +21,16 @@ const field = (name: string) => loginForm.elements.namedItem(name) as HTMLInputE
 const SIP_LOGIN = /^(?:sips?:)?(\d{2,8})(?:@([^\s:;>@]+)(?::(\d+))?)?$/i;
 const isSipLogin = (v: string) => SIP_LOGIN.test(v.trim()) && (v.includes("@") || !!BRAND.defaultDomain);
 
+/**
+ * Compte SIP direct (poste@serveur[:port]) : étiquette « Compte SIP direct détecté », pas d'entreprise.
+ * Courriel ou nom d'utilisateur : le champ Entreprise apparaît. Champ vide : ni l'un ni l'autre.
+ */
 function syncCompany() {
-  $("#login-company").hidden = isSipLogin(field("login").value);
+  const value = field("login").value.trim();
+  const sip = isSipLogin(value);
+  $("#login-company").hidden = sip || !value;
+  const chip = document.getElementById("login-sip-chip");
+  if (chip) chip.hidden = !sip || !value.includes("@");
 }
 
 async function sipLogin(login: string, password: string) {
@@ -58,6 +66,16 @@ export function initLoginForm() {
   }
   field("login").addEventListener("input", syncCompany);
   syncCompany();
+
+  // Œil : afficher ou masquer le mot de passe
+  const eye = document.getElementById("login-eye");
+  eye?.addEventListener("click", () => {
+    const pw = field("password");
+    const show = pw.type === "password";
+    pw.type = show ? "text" : "password";
+    eye.classList.toggle("on", show);
+    eye.setAttribute("aria-label", show ? "Masquer le mot de passe" : "Afficher le mot de passe");
+  });
 
   loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();

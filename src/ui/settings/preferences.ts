@@ -17,8 +17,11 @@ export function applyTheme() {
   document.documentElement.dataset.theme = th;
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", th === "light" ? "#ffffff" : "#0b0b0d");
   desktop?.setTheme?.(th);
-  const lab = document.getElementById("side-theme-label");
-  if (lab) lab.textContent = th === "light" ? "Thème sombre" : "Thème clair";
+  // Barre latérale et écran de connexion : le bouton nomme le thème vers lequel on passe
+  for (const id of ["side-theme-label", "login-theme-label"]) {
+    const lab = document.getElementById(id);
+    if (lab) lab.textContent = th === "light" ? "Thème sombre" : "Thème clair";
+  }
   document
     .querySelectorAll<HTMLButtonElement>("#pref-theme button")
     .forEach((b) => b.classList.toggle("active", b.dataset.v === prefs.theme));
@@ -83,9 +86,9 @@ export function initPreferences() {
 
   $("#pref-links").addEventListener("click", () => void linksSheet());
 
-  $("#side-theme").addEventListener("click", () =>
-    setPrefs({ theme: effectiveTheme(prefs.theme) === "light" ? "dark" : "light" }),
-  );
+  const toggleTheme = () => setPrefs({ theme: effectiveTheme(prefs.theme) === "light" ? "dark" : "light" });
+  $("#side-theme").addEventListener("click", toggleTheme);
+  document.getElementById("login-theme")?.addEventListener("click", toggleTheme);
 
   document
     .querySelectorAll<HTMLButtonElement>("#pref-theme button")

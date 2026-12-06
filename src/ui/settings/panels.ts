@@ -1,7 +1,7 @@
 import { addingAccount, setAddingAccount, settings } from "../../app/state";
 import { emptySettings, isComplete } from "../../data/settings";
 import { stopTones } from "../../services/tones";
-import { $ } from "../dom";
+import { $, el, sheet } from "../dom";
 import { TEST_SERVER, fillForm, fillFormFor } from "./manual";
 import { fillProfileForm } from "./profile";
 import { renderCallPreferences } from "./call-preferences";
@@ -31,7 +31,7 @@ export function showPanel(p: Panel) {
 export function placeLoginForm(onHome: boolean) {
   const form = document.getElementById("login-form");
   if (!form) return;
-  if (onHome) document.getElementById("login-home")?.prepend(form);
+  if (onHome) (document.getElementById("login-home-form") ?? document.getElementById("login-home"))?.append(form);
   else document.querySelector("#panel-login h2")?.after(form);
 }
 
@@ -126,4 +126,13 @@ export function initSettingsPanels() {
   document.getElementById("home-qr")?.addEventListener("click", () => showPanel("qr"));
 
   document.getElementById("home-manual")?.addEventListener("click", () => showPanel("manual"));
+
+  document.getElementById("home-noqr")?.addEventListener("click", () => {
+    const body = el("div", "summary");
+    body.append(
+      el("p", undefined, "Demande à ton administrateur de t'envoyer l'invitation BZ Connect par courriel, ou scanne le QR affiché dans son portail."),
+      el("p", "muted small", "Le QR ne contient aucun mot de passe : chaque nouvel appareil est confirmé par courriel."),
+    );
+    void sheet({ title: "Je n'ai pas reçu de QR", body, ok: "Compris", cancel: false });
+  });
 }

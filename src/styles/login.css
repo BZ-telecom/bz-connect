@@ -1,6 +1,7 @@
 /* Aucun compte : seul l'écran de connexion est affiché */
 .login-brand,
-.login-home {
+.login-home,
+.login-theme {
   display: none;
 }
 .login-sep {
@@ -84,6 +85,131 @@ body.no-account .login-home #login-form {
   flex-direction: column;
   gap: 4px;
 }
+/* Sur l'écran d'accueil, le QR est le seul bouton plein : « Se connecter » passe en contour orange */
 body.no-account .login-home #login-form .primary {
   margin-top: 6px;
+  background: transparent;
+  color: var(--orange);
+  border: 1.5px solid var(--orange);
+  box-shadow: none;
+}
+body.no-account .login-home #login-form .primary:hover {
+  background: rgba(255, 140, 0, 0.08);
+}
+
+/* Écran de connexion : textes lisibles dans les deux thèmes (texte = var(--text), secondaire =
+   var(--muted), liens et accents = orange BZ ; jamais de noir sur fond sombre) */
+.login-hint {
+  margin: -4px 0 2px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+#login-form input::placeholder {
+  color: var(--muted);
+  opacity: 0.6;
+}
+.login-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  margin: 2px 0 6px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(34, 197, 94, 0.16);
+  color: #4ade80;
+}
+html[data-theme="light"] .login-chip {
+  background: #e7f7ec;
+  color: #15803d;
+}
+.login-chip svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pw-wrap {
+  position: relative;
+  display: block;
+}
+.pw-wrap input {
+  padding-right: 44px;
+}
+.pw-eye {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pw-eye svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+.pw-eye:hover,
+.pw-eye.on {
+  color: var(--orange);
+}
+.login-links {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 4px;
+}
+.link-orange {
+  background: transparent;
+  border: 0;
+  padding: 6px 2px;
+  color: var(--orange);
+  font-weight: 600;
+  font-size: 14px;
+}
+.link-orange:hover {
+  text-decoration: underline;
+}
+body.no-account .login-theme {
+  position: fixed;
+  right: 18px;
+  bottom: calc(var(--safe-bottom) + 18px);
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+body.no-account .login-theme svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+body.no-account .login-theme:hover {
+  border-color: var(--orange);
+  color: var(--orange);
 }

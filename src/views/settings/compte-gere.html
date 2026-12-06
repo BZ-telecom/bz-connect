@@ -3,14 +3,24 @@
             <button class="back" type="button" data-back>‹ Retour</button>
             <h2><span class="choice-num">1</span> Compte géré</h2>
             <form id="login-form" autocomplete="off">
-              <label>Courriel ou nom d'utilisateur
-                <input name="login" required autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="marie@entreprise.ca" />
+              <label>Poste ou courriel
+                <input name="login" required autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="402@sip04.bztelecom.ca:5071" />
               </label>
-              <label>Mot de passe<input name="password" type="password" required autocomplete="current-password" /></label>
+              <!-- Affichée quand la saisie est « poste@serveur[:port] » : connexion SIP directe, sans entreprise -->
+              <span id="login-sip-chip" class="login-chip" hidden>
+                <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Compte SIP direct détecté
+              </span>
+              <label>Mot de passe
+                <span class="pw-wrap">
+                  <input name="password" type="password" required autocomplete="current-password" />
+                  <button id="login-eye" class="pw-eye" type="button" aria-label="Afficher le mot de passe">
+                    <svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+                  </button>
+                </span>
+              </label>
               <label id="login-company">Entreprise
-                <input name="company" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ex. bz-telecom" />
+                <input name="company" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Identifiant donné par ton administrateur" />
               </label>
-              <p class="muted small">Les identifiants du courriel de bienvenue. Compte SIP direct : <b>extension@serveur</b> (l'entreprise n'est alors pas demandée).</p>
               <button class="primary wide" type="submit">Se connecter</button>
             </form>
           </div>
