@@ -128,10 +128,10 @@ export function initSettingsPanels() {
   document.getElementById("home-manual")?.addEventListener("click", () => showPanel("manual"));
 
   document.getElementById("home-noqr")?.addEventListener("click", () => {
-    const body = el("div", "summary");
+    const body = el("div", "noqr-info"); // deux paragraphes l'un sous l'autre
     body.append(
       el("p", undefined, "Demande à ton administrateur de t'envoyer l'invitation BZ Connect par courriel, ou scanne le QR affiché dans son portail."),
-      el("p", "muted small", "Le QR ne contient aucun mot de passe : chaque nouvel appareil est confirmé par courriel."),
+      el("p", "muted", "Le QR ne contient aucun mot de passe : chaque nouvel appareil est confirmé par courriel."),
     );
     void sheet({ title: "Je n'ai pas reçu de QR", body, ok: "Compris", cancel: false });
   });

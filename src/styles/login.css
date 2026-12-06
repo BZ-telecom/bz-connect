@@ -213,3 +213,11 @@ body.no-account .login-theme:hover {
   border-color: var(--orange);
   color: var(--orange);
 }
+.noqr-info p {
+  margin: 0 0 10px;
+  line-height: 1.5;
+}
+.noqr-info p.muted {
+  font-size: 13px;
+  margin-bottom: 4px;
+}
