@@ -483,3 +483,31 @@ html[data-theme="light"] .sheet-backdrop {
     animation-duration: 2.4s;
   }
 }
+.enroll-lead {
+  margin: 0 0 8px;
+  color: var(--text);
+  font-size: 14px;
+}
+.enroll-id {
+  display: block;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font: 500 14px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.enroll-waiting {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.enroll-waiting svg {
+  flex: none;
+  color: var(--orange);
+}

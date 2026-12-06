@@ -382,6 +382,8 @@ export const EN: Record<string, string> = {
   "Connexion au PBX": "Connecting to the PBX",
   "Ne ferme pas l'application.": "Don't close the app.",
   "Compte activé": "Account activated",
+  "Vérification du code": "Checking the code",
+  "Compte autorisé, mais la connexion SIP a échoué. Vérifie le poste puis scanne le QR de nouveau.": "Account authorized, but the SIP connection failed. Check the extension, then scan the QR code again.",
   "Activation non terminée": "Activation not completed",
   "Activation": "Activation",
   "Attention : le coffre sécurisé de cet appareil est indisponible, ton mot de passe est gardé sans chiffrement":

@@ -102,16 +102,15 @@ async function applyActivation(qr: ActivationQr) {
   row("Serveur", qr.host);
   const ok = await sheet({ title: "Activer ce Compte géré ?", body: details, ok: "Activer" });
   if (!ok) return;
-  let next: Settings;
-  try {
-    toast("Activation du compte…", 15000);
-    next = await managedActivateSignIn(qr);
-  } catch (e) {
-    toast((e as Error).message, 8000);
-    return;
-  }
-  setAddingAccount(isComplete(settings));
-  await activate(next, "Compte géré activé");
+  // Même fenêtre que le QR permanent : activation en cours (cercle) → réussite ou échec
+  await showManagedActivation("Vérification du code", async (progress) => {
+    const next = await managedActivateSignIn(qr);
+    setAddingAccount(isComplete(settings));
+    progress.step("Connexion au PBX");
+    if (!await activate(next, "Compte géré activé"))
+      throw new Error("Compte autorisé, mais la connexion SIP a échoué. Vérifie le poste puis scanne le QR de nouveau.");
+    return next.displayName || next.username;
+  });
 }
 
 async function applyEnrollment(qr: EnrollmentQr) {
@@ -120,16 +119,20 @@ async function applyEnrollment(qr: EnrollmentQr) {
     if (phone.allCalls.length) { toast("Termine l'appel en cours avant de réessayer"); return; }
     const body = el("p", "summary", "Cet appareil est déjà autorisé. Réessayer la configuration sans nouvelle demande ni courriel ?");
     if (!await sheet({title: "Reprendre le Compte géré", body, ok: "Réessayer"})) return;
-    try {
-      const next = await retryPendingEnrollment(qr, id);
-      if (!next) throw new Error("Session de confirmation indisponible");
-      setAddingAccount(isComplete(settings));
-      if (!await activate(next, "Compte géré activé")) throw new Error("Appareil autorisé, mais la connexion SIP a échoué. Réessaie avec le même QR.");
-      finishPendingEnrollment(qr, id);
-    } catch (e) {
-      if (e instanceof ManagedError && e.sessionLost) finishPendingEnrollment(qr, id);
-      toast((e as Error).message, 8000);
-    }
+    await showManagedActivation("Téléchargement de la configuration", async (progress) => {
+      try {
+        const next = await retryPendingEnrollment(qr, id);
+        if (!next) throw new Error("Session de confirmation indisponible");
+        setAddingAccount(isComplete(settings));
+        progress.step("Connexion au PBX");
+        if (!await activate(next, "Compte géré activé")) throw new Error("Appareil autorisé, mais la connexion SIP a échoué. Réessaie avec le même QR.");
+        finishPendingEnrollment(qr, id);
+        return next.displayName || next.username;
+      } catch (e) {
+        if (e instanceof ManagedError && e.sessionLost) finishPendingEnrollment(qr, id);
+        throw e;
+      }
+    });
     return;
   }
   const details = el("dl", "summary");
@@ -176,10 +179,12 @@ async function applyEnrollment(qr: EnrollmentQr) {
     return;
   }
   if (request.status !== "pending") return;
-  const pending = el("div", "summary");
-  progress.wait.append(pending);
-  pending.append(el("p", undefined, "Compare cet identifiant avec celui du courriel avant de confirmer :"),
-    el("strong", undefined, request.requestId), el("p", undefined, "En attente de confirmation par courriel (10 minutes maximum)."));
+  // Attente du courriel : consigne, identifiant sur toute la largeur, état d'attente
+  const waiting = el("p", "enroll-waiting");
+  waiting.innerHTML = MAIL_ICON;
+  waiting.append(el("span", undefined, "En attente de confirmation par courriel (10 minutes maximum)."));
+  progress.wait.append(el("p", "enroll-lead", "Compare cet identifiant avec celui du courriel avant de confirmer :"),
+    el("code", "enroll-id", request.requestId), waiting);
   let open = true;
   const dialog = sheet({title: "Confirmation par courriel", body: progress.root, ok: "Annuler la demande", cancel: false}).then(() => {
     open = false;
@@ -409,4 +414,36 @@ function enrollmentProgress() {
       button.classList.add("btn-close");
     },
   };
+}
+
+const MAIL_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
+
+/**
+ * Activation d'un Compte géré sans attente de courriel (QR temporaire, reprise d'une autorisation) :
+ * la même fenêtre que le QR permanent, directement à l'état « Activation en cours ».
+ * `work` renvoie le nom à afficher en cas de réussite, ou lève une erreur (affichée dans la fenêtre).
+ */
+async function showManagedActivation(
+  firstStep: string,
+  work: (progress: ReturnType<typeof enrollmentProgress>) => Promise<string>,
+) {
+  const progress = enrollmentProgress();
+  let open = true;
+  const dialog = sheet({ title: "Activation", body: progress.root, ok: "Fermer", cancel: false }).then(() => {
+    open = false;
+  });
+  progress.running();
+  progress.step(firstStep);
+  try {
+    const who = await work(progress);
+    if (open) {
+      progress.done(who);
+      await new Promise((resolve) => window.setTimeout(resolve, 2000));
+      if (open) $<HTMLButtonElement>("#sheet-ok").click();
+    }
+  } catch (e) {
+    if (open) progress.failed((e as Error).message);
+    else toast((e as Error).message, 8000);
+  }
+  await dialog;
 }
