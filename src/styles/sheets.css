@@ -421,3 +421,65 @@ html[data-theme="light"] .sheet-backdrop {
 .park-pick .park-auto {
   width: 100%;
 }
+
+/* Fenêtre d'activation du Compte géré (QR permanent) : attente → en cours → réussite / échec.
+   Couleurs des deux thèmes : --text, --muted, --line, --orange, --green, --red. */
+.enroll-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 18px 8px 8px;
+}
+.enroll-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 6px;
+}
+.enroll-state[data-state="running"] .enroll-icon {
+  border: 4px solid var(--line);
+  border-top-color: var(--orange);
+  animation: enroll-spin 0.9s linear infinite;
+}
+.enroll-state[data-state="done"] .enroll-icon {
+  background: color-mix(in srgb, var(--green) 16%, transparent);
+  color: var(--green);
+}
+.enroll-state[data-state="failed"] .enroll-icon {
+  background: color-mix(in srgb, var(--red) 14%, transparent);
+  color: var(--red);
+}
+.enroll-title {
+  margin: 0;
+  font-size: 17px;
+  color: var(--text);
+}
+.enroll-step {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  max-width: 340px;
+}
+.enroll-note {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  opacity: 0.85;
+  max-width: 340px;
+  overflow-wrap: anywhere;
+}
+@keyframes enroll-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .enroll-state[data-state="running"] .enroll-icon {
+    animation-duration: 2.4s;
+  }
+}

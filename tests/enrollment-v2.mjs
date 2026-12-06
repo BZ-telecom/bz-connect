@@ -80,7 +80,7 @@ test('UI distinguishes uncertain claim without a saved session from denied confi
  assert.match(source,/const claimOutcomeUncertain = \(\) => request\.status === "claiming"/);
  assert.match(source,/preflightPendingEnrollment\(\)[\s\S]*request\.start\(\)/);
  assert.match(source,/readPendingEnrollment\(qr, id\)[\s\S]{0,220}claimValidated\(\)[\s\S]{0,220}Appareil autorisé, mais session non enregistrée/);
- assert.match(source,/claimOutcomeUncertain\(\)[\s\S]{0,200}Résultat incertain\. Scanne le même QR pour demander une nouvelle confirmation par courriel sur ce même appareil/);
+ assert.match(source,/claimOutcomeUncertain\(\)[\s\S]{0,400}Courriel confirmé, mais la connexion n'a pas pu être finalisée\. Scanne le même QR pour recevoir un nouveau courriel/);
 });
 test('cancel clears identifier and blocks polling',async()=>{
  const r=new EnrollmentRequest(parseEnrollmentQr(qr),id,()=>{},async()=>new globalThis.Response(JSON.stringify({requestId:id,pollToken:token,status:'pending',expiresAt:new Date(Date.now()+300000).toISOString()}),{status:202,headers:{'content-type':'application/json'}}));

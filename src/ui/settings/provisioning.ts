@@ -151,17 +151,20 @@ async function applyEnrollment(qr: EnrollmentQr) {
     return response;
   } : fetch.bind(window);
   let commitStarted = false;
+  // Fenêtre d'activation : attente du courriel → activation en cours (cercle) → réussite ou échec
+  const progress = enrollmentProgress();
   const request = new EnrollmentRequest(qr, id, async (pair) => {
+    progress.step("Téléchargement de la configuration");
     const next = await managedEnrollmentSignIn(qr, pair, id);
     setAddingAccount(isComplete(settings));
+    progress.step("Connexion au PBX");
     if (!await activate(next, "Compte géré activé"))
       throw new Error("Appareil autorisé, mais la connexion SIP a échoué. Scanne le QR de nouveau après vérification du poste.");
     finishPendingEnrollment(qr, id);
   }, transport, () => {
+    // Courriel confirmé : la demande ne peut plus être annulée, la fenêtre montre l'activation
     commitStarted = true;
-    const button = $<HTMLButtonElement>("#sheet-ok");
-    button.disabled = true;
-    button.textContent = "Activation en cours…";
+    progress.running();
   });
   // Plateforme, nom, version et fonctions prises en charge par cette version de l'app
   request.metadata = deviceMeta(true);
@@ -174,13 +177,15 @@ async function applyEnrollment(qr: EnrollmentQr) {
   }
   if (request.status !== "pending") return;
   const pending = el("div", "summary");
+  progress.wait.append(pending);
   pending.append(el("p", undefined, "Compare cet identifiant avec celui du courriel avant de confirmer :"),
     el("strong", undefined, request.requestId), el("p", undefined, "En attente de confirmation par courriel (10 minutes maximum)."));
   let open = true;
-  const dialog = sheet({title: "Confirmation par courriel", body: pending, ok: "Annuler la demande", cancel: false}).then(() => {
+  const dialog = sheet({title: "Confirmation par courriel", body: progress.root, ok: "Annuler la demande", cancel: false}).then(() => {
     open = false;
     if (!commitStarted) request.cancel();
   });
+  let failed = false;
   const claimOutcomeUncertain = () => request.status === "claiming";
   const claimValidated = () => request.status === "activating";
   while (open && request.status === "pending") {
@@ -195,13 +200,23 @@ async function applyEnrollment(qr: EnrollmentQr) {
         : claimValidated()
           ? "Appareil autorisé, mais session non enregistrée. Demande une nouvelle confirmation par courriel sur ce même appareil; ne réessaie pas l'ancienne session."
           : claimOutcomeUncertain()
-            ? "Résultat incertain. Scanne le même QR pour demander une nouvelle confirmation par courriel sur ce même appareil."
+            // Courriel confirmé, mais la récupération de la session a échoué : le serveur a peut-être
+            // déjà utilisé la confirmation. On ne réessaie pas en silence : nouveau scan, nouveau courriel.
+            ? `Courriel confirmé, mais la connexion n'a pas pu être finalisée. Scanne le même QR pour recevoir un nouveau courriel. Détail : ${(e as Error).message}`
             : `Confirmation refusée ou expirée : ${(e as Error).message}`;
-      if (open) toast(message, 8000);
+      // Après la confirmation, l'échec reste affiché dans la fenêtre (avec le détail) jusqu'à « Fermer »
+      if (open && commitStarted) {
+        progress.failed(message);
+        failed = true;
+      } else if (open) toast(message, 12000);
       break;
     }
   }
-  if (open) {
+  if (open && !failed && (request.status as string) === "claimed") {
+    progress.done(settings.displayName || settings.username);
+    await new Promise((resolve) => window.setTimeout(resolve, 2000));
+  }
+  if (open && !failed) {
     const button = $<HTMLButtonElement>("#sheet-ok");
     button.disabled = false;
     button.click();
@@ -335,4 +350,63 @@ export function initProvisioning() {
       toast((err as Error).message, 6000);
     }
   });
+}
+
+/**
+ * Contenu de la fenêtre de confirmation par courriel, en quatre états :
+ * attente (identifiant + « Annuler la demande »), activation en cours (cercle, étape, aucun bouton),
+ * réussite (coche, fermeture automatique) et échec (message, détail technique, « Fermer »).
+ * Couleurs : variables des deux thèmes (sheets.css, .enroll-*).
+ */
+function enrollmentProgress() {
+  const root = el("div", "enroll");
+  const wait = el("div", "enroll-wait");
+  const state = el("div", "enroll-state");
+  state.hidden = true;
+  const icon = el("div", "enroll-icon");
+  const title = el("h4", "enroll-title");
+  const step = el("p", "enroll-step");
+  const note = el("p", "enroll-note");
+  state.setAttribute("role", "status");
+  state.setAttribute("aria-live", "polite");
+  state.append(icon, title, step, note);
+  root.append(wait, state);
+  const ok = () => $<HTMLButtonElement>("#sheet-ok");
+  const show = (kind: "running" | "done" | "failed", heading: string, text: string, hint: string) => {
+    $("#sheet-title").textContent = kind === "running" ? "Activation" : kind === "done" ? "Compte géré" : "Activation";
+    wait.hidden = true;
+    state.hidden = false;
+    state.dataset.state = kind;
+    icon.innerHTML = kind === "running" ? "" : kind === "done"
+      ? '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+      : '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+    title.textContent = heading;
+    step.textContent = text;
+    note.textContent = hint;
+    note.hidden = !hint;
+  };
+  return {
+    root,
+    wait,
+    running() {
+      show("running", "Activation en cours…", "Récupération de la session", "Ne ferme pas l'application.");
+      ok().hidden = true; // plus d'annulation possible : le serveur a peut-être déjà utilisé la confirmation
+    },
+    step(text: string) {
+      if (state.dataset.state === "running") step.textContent = text;
+    },
+    done(who: string) {
+      show("done", "Compte activé", who, "");
+    },
+    failed(message: string) {
+      // « … Détail : XYZ » : le détail technique va sur sa propre ligne, en petit
+      const [main, detail = ""] = message.split(/\s*Détail\s*:\s*/);
+      show("failed", "Activation non terminée", main, detail ? `Détail : ${detail}` : "");
+      const button = ok();
+      button.hidden = false;
+      button.disabled = false;
+      button.textContent = "Fermer";
+      button.classList.add("btn-close");
+    },
+  };
 }

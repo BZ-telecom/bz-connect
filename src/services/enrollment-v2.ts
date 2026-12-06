@@ -168,9 +168,21 @@ export class EnrollmentRequest {
       if (p.status !== 'approved' || typeof p.claimToken !== 'string' || !TOKEN.test(p.claimToken)) throw new Error(`Invitation gérée invalide (${shape()})`);
       // After this point the server may consume the claim: the UI must stop offering cancellation.
       this.status = 'claiming'; this.onClaimStart?.();
-      const t = exact(await this.post('/'+this.id+'/claim',{pollToken:this.pollToken,claimToken:p.claimToken as string},201),['status','tokenType','sessionId','accessToken','expiresIn','refreshToken','tenantId','userId','deviceId']);
+      const claimed = await this.post('/'+this.id+'/claim',{pollToken:this.pollToken,claimToken:p.claimToken as string},201);
+      // Diagnostic sans secret : noms des champs reçus et contrôles qui échouent (jamais les jetons)
+      let t: Record<string, unknown>;
+      try { t = exact(claimed,['status','tokenType','sessionId','accessToken','expiresIn','refreshToken','tenantId','userId','deviceId']); }
+      catch { throw new Error(`Session reçue invalide (champs : ${Object.keys(claimed).join(',')}, étape récupération)`); }
       if (this.controller.signal.aborted) return;
-      if (t.status !== 'authenticated' || t.tokenType !== 'Bearer' || typeof t.sessionId !== 'string' || !UUID.test(t.sessionId) || t.deviceId !== this.deviceId || typeof t.accessToken !== 'string' || !ACCESS_JWT.test(t.accessToken) || typeof t.refreshToken !== 'string' || !TOKEN.test(t.refreshToken) || !Number.isInteger(t.expiresIn) || (t.expiresIn as number) <= 0 || typeof t.tenantId !== 'string' || !UUID.test(t.tenantId) || typeof t.userId !== 'string' || !UUID.test(t.userId)) invalid();
+      const failed = [
+        t.status !== 'authenticated' && 'status', t.tokenType !== 'Bearer' && 'tokenType',
+        (typeof t.sessionId !== 'string' || !UUID.test(t.sessionId)) && 'sessionId', t.deviceId !== this.deviceId && 'deviceId',
+        (typeof t.accessToken !== 'string' || !ACCESS_JWT.test(t.accessToken)) && 'accessToken',
+        (typeof t.refreshToken !== 'string' || !TOKEN.test(t.refreshToken)) && 'refreshToken',
+        (!Number.isInteger(t.expiresIn) || (t.expiresIn as number) <= 0) && 'expiresIn',
+        (typeof t.tenantId !== 'string' || !UUID.test(t.tenantId)) && 'tenantId', (typeof t.userId !== 'string' || !UUID.test(t.userId)) && 'userId',
+      ].filter(Boolean);
+      if (failed.length) throw new Error(`Session reçue invalide (contrôles : ${failed.join(', ')}, étape récupération)`);
       this.status = 'activating';
       await this.activate(t as unknown as EnrollmentSession);
       this.status='claimed'; this.pollToken=''; this.id='';

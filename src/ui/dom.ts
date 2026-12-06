@@ -32,6 +32,7 @@ export function sheet(opts: SheetOptions): Promise<boolean> {
   const ok = $<HTMLButtonElement>("#sheet-ok");
   const cancel = $<HTMLButtonElement>("#sheet-cancel");
   ok.textContent = opts.ok ?? "OK";
+  ok.hidden = false; // une fenêtre précédente (activation en cours) a pu le masquer
   // Tout bouton « Fermer » : contour rouge (pas plein)
   ok.classList.toggle("btn-close", !!opts.danger || ok.textContent === "Fermer");
   cancel.hidden = opts.cancel === false;
